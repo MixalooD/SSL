@@ -1,508 +1,20 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { TOPICS, BASE_BANK, DRILLS, TASK_ONE_RAW, DICTIONARY_PAGES } from './data.js';
+import {
+  buildPracticeCatalog,
+  checkPracticeAnswer,
+  checkWordQuizAnswer,
+  createExamRound,
+  createQuickRound,
+  createWordQuizRound,
+  filterCards,
+  normRu,
+  parseDictionary,
+  shuffle,
+  wordChoiceSet,
+} from './logic.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-function stripExports(source) {
-  return source.replace(/^export\s+/gm, '');
-}
-
-export function renderSlovnikHtml() {
-  const logicCode = stripExports(
-    fs.readFileSync(path.join(__dirname, 'logic.js'), 'utf8')
-  );
-
-  const dataBlob = JSON.stringify({
-    TOPICS,
-    BASE_BANK,
-    DRILLS,
-    TASK_ONE_RAW,
-    DICTIONARY_PAGES,
-  }).replace(/<\/script/gi, '<\\/script');
-
-  return `<!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Словник и тренажёр</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Noto+Serif:ital,wght@0,400;0,600;1,400&family=Ponomar&display=swap">
-<style>
-:root{
-  --bg:#F2F3EF; --surface:#FFFFFF; --surface-2:#E9EBE5; --ink:#1A1D24; --muted:#5A5F68; --faint:#A9ADA4; --line:#D5D8D0;
-  --kinovar:#AE3720; --lazur:#2D4B8E; --yar:#1C6A57; --umbra:#85652F; --ok:#2A7A4A; --bad:#B42318;
-  --font-ustav:'Ponomar','Literata',Georgia,serif;
-  --font-text:'Literata','PT Serif',Georgia,'Times New Roman',serif;
-  --font-ui:'Golos Text','PT Sans','Segoe UI',system-ui,sans-serif;
-  --font-rec:'Noto Serif','Literata',Georgia,serif;
-  --r:10px;
-}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#14161B; --surface:#1C1F26; --surface-2:#252930; --ink:#E7E5DF; --muted:#A0A5AD; --faint:#5C616A; --line:#31353D;
-  --kinovar:#E2694C; --lazur:#93ABEE; --yar:#4DB59B; --umbra:#D0A768; --ok:#5CC48A; --bad:#F07167; color-scheme:dark;
-}}
-:root[data-theme="dark"]{
-  --bg:#14161B; --surface:#1C1F26; --surface-2:#252930; --ink:#E7E5DF; --muted:#A0A5AD; --faint:#5C616A; --line:#31353D;
-  --kinovar:#E2694C; --lazur:#93ABEE; --yar:#4DB59B; --umbra:#D0A768; --ok:#5CC48A; --bad:#F07167; color-scheme:dark;
-}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-html{scroll-padding-top:72px}
-body{
-  margin:0; padding:0 0 56px;
-  background:var(--bg); color:var(--ink);
-  font-family:var(--font-text); font-size:16.5px; line-height:1.58;
-}
-.wrap{max-width:1080px;margin:0 auto;padding-inline:20px}
-@media(max-width:540px){.wrap{padding-inline:14px} body{font-size:15.5px}}
-
-button,input,select,textarea{font-family:var(--font-ui);font-size:15px;color:inherit}
-button,select{cursor:pointer}
-:focus-visible{outline:2px solid var(--kinovar);outline-offset:2px}
-
-/* Шапка раздела в стиле остальных конспектов */
-.masthead{
-  padding:26px 0 18px;
-  border-bottom:1px solid var(--line);
-}
-.mh-row{display:flex;align-items:flex-start;gap:14px}
-.mh-ini{
-  flex:none; width:46px; height:48px; border-radius:10px;
-  background:color-mix(in srgb,var(--kinovar) 11%,var(--surface));
-  border:1px solid color-mix(in srgb,var(--kinovar) 28%,var(--line));
-  color:var(--kinovar); font-family:var(--font-ustav); font-size:34px; line-height:1;
-  display:grid; place-items:center;
-}
-.masthead h1{
-  margin:0; font-family:var(--font-text); font-weight:700;
-  font-size:clamp(1.6rem,3.6vw,2.25rem); line-height:1.15; letter-spacing:-.015em;
-}
-.masthead .sub{
-  margin:5px 0 0; font-family:var(--font-ui); font-size:14px; color:var(--muted); max-width:66ch;
-}
-
-/* Липкая полоса подвкладок */
-.subtabs-wrap{
-  position:sticky; top:0; z-index:20;
-  background:color-mix(in srgb,var(--bg) 94%,transparent);
-  backdrop-filter:blur(8px);
-  border-bottom:1px solid var(--line);
-}
-.subtabs{
-  display:flex; align-items:center; gap:6px; padding:10px 0;
-  flex-wrap:wrap;
-}
-.subtab{
-  font-family:var(--font-ui); font-size:14px; font-weight:500;
-  border:1px solid var(--line); background:var(--surface); color:var(--muted);
-  padding:8px 15px; border-radius:9px; min-height:38px; white-space:nowrap;
-  transition:background .15s,color .15s,border-color .15s;
-}
-@media(max-width:540px){
-  .subtabs{gap:5px;padding:8px 0}
-  .subtab{padding:6px 10px;font-size:13px;min-height:34px;flex:1 1 auto;text-align:center}
-  .subtab .cnt{margin-left:4px;font-size:11.5px}
-}
-.subtab:hover{color:var(--ink);border-color:var(--muted)}
-.subtab[aria-selected="true"]{
-  background:var(--ink); color:var(--bg); border-color:var(--ink);
-}
-.subtab .cnt{
-  display:inline-block; margin-left:6px; font-size:12px; opacity:.75;
-}
-
-/* Базовые компоненты */
-main.wrap{padding-top:22px}
-.panel{
-  background:var(--surface); border:1px solid var(--line);
-  border-radius:14px; padding:22px;
-}
-@media(max-width:540px){.panel{padding:16px;border-radius:12px}}
-.panel h2{
-  margin:0 0 12px; font-family:var(--font-text); font-weight:700;
-  font-size:1.35rem; line-height:1.22;
-}
-.panel h3{
-  margin:0; font-family:var(--font-text); font-weight:700;
-  font-size:1.15rem; line-height:1.25;
-}
-.eyebrow{
-  font-family:var(--font-ui); font-size:11.5px; font-weight:600;
-  letter-spacing:.08em; text-transform:uppercase; color:var(--kinovar);
-}
-.src-tag{
-  display:inline-block; font-family:var(--font-ui); font-size:12px; font-weight:500;
-  color:var(--umbra); background:color-mix(in srgb,var(--umbra) 10%,transparent);
-  border:1px solid color-mix(in srgb,var(--umbra) 26%,transparent);
-  padding:2px 8px; border-radius:6px;
-}
-.hint{margin:6px 0 14px;font-family:var(--font-ui);font-size:14px;color:var(--muted)}
-.muted{color:var(--muted)}
-
-.btn{
-  display:inline-flex; align-items:center; justify-content:center; gap:6px;
-  min-height:40px; padding:8px 15px; border-radius:9px;
-  border:1px solid var(--line); background:var(--surface); color:var(--ink);
-  font-family:var(--font-ui); font-size:14.5px; font-weight:500; text-decoration:none;
-  transition:background .12s,border-color .12s,color .12s;
-}
-.btn:hover:not(:disabled){background:var(--surface-2);border-color:var(--muted)}
-.btn:disabled{opacity:.46;cursor:default}
-.btn.primary{background:var(--kinovar);border-color:var(--kinovar);color:#fff;font-weight:600}
-.btn.primary:hover:not(:disabled){filter:brightness(.93);background:var(--kinovar);border-color:var(--kinovar)}
-.btn.ink{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
-.btn.ink:hover:not(:disabled){opacity:.9;background:var(--ink);border-color:var(--ink)}
-.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
-.btn.ghost:hover:not(:disabled){background:var(--surface-2);color:var(--ink);border-color:var(--line)}
-.btn.active,.btn[aria-pressed="true"]{
-  background:color-mix(in srgb,var(--kinovar) 10%,var(--surface));
-  border-color:var(--kinovar); color:var(--ink); font-weight:600;
-}
-.btn.wide{width:100%}
-.btn.sm{min-height:34px;padding:5px 11px;font-size:13.5px}
-
-label{display:block;font-family:var(--font-ui);font-size:13.5px;font-weight:600;margin:10px 0 6px;color:var(--ink)}
-select,input[type="text"],input[type="search"],textarea{
-  width:100%; min-height:42px; padding:9px 12px;
-  border:1px solid var(--line); border-radius:9px;
-  background:var(--bg); color:var(--ink);
-}
-textarea{resize:vertical;min-height:96px;line-height:1.5}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.between{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
-.gap-top{margin-top:14px}
-
-/* Задание 1 контрольной */
-.task-one{
-  border-left:4px solid var(--kinovar);
-  display:grid; grid-template-columns:1.15fr 1fr; gap:18px; align-items:center;
-  margin-bottom:18px;
-}
-.task-one h2{margin:4px 0 4px}
-.task-one .hint{margin:0}
-.task-one-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
-.task-one-controls label{margin-top:0}
-@media(max-width:780px){
-  .task-one{grid-template-columns:1fr;gap:14px}
-  .task-one-controls{grid-template-columns:1fr}
-}
-
-/* Основная сетка Практикума */
-.layout{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;align-items:start}
-@media(max-width:780px){.layout{grid-template-columns:1fr}}
-.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
-
-.resume-box,.confirm-box{
-  padding:13px 15px; border-radius:10px; margin-bottom:14px;
-  background:color-mix(in srgb,var(--lazur) 8%,var(--surface));
-  border:1px solid color-mix(in srgb,var(--lazur) 28%,var(--line));
-  font-family:var(--font-ui); font-size:14px;
-}
-.confirm-box{
-  background:color-mix(in srgb,var(--kinovar) 8%,var(--surface));
-  border-color:color-mix(in srgb,var(--kinovar) 30%,var(--line));
-}
-.resume-box p,.confirm-box p{margin:4px 0 10px;color:var(--muted)}
-
-.stats{display:flex;gap:28px;margin:6px 0 14px;flex-wrap:wrap}
-.stat-num{font-family:var(--font-text);font-size:2.1rem;font-weight:700;line-height:1.05}
-.stat-sub{font-family:var(--font-ui);font-size:13px;color:var(--muted);margin-top:3px}
-.progress{height:7px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:10px 0 14px}
-.progress>span{display:block;height:100%;background:var(--yar);border-radius:99px;transition:width .25s ease}
-
-details{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
-summary{
-  cursor:pointer; font-family:var(--font-ui); font-size:14.5px; font-weight:600;
-  color:var(--ink); list-style:none; display:flex; justify-content:space-between; align-items:center;
-}
-summary::-webkit-details-marker{display:none}
-summary::after{content:'+';font-size:18px;color:var(--muted);font-weight:400;line-height:1}
-details[open]>summary::after{content:'−'}
-.statrow{
-  display:flex;justify-content:space-between;gap:10px;padding:6px 0;
-  font-family:var(--font-ui);font-size:13.5px;border-bottom:1px dashed var(--line);
-}
-.statrow:last-child{border-bottom:0}
-.statrow b{font-variant-numeric:tabular-nums;color:var(--ink)}
-
-/* Запоминалки */
-.drill-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-@media(max-width:780px){.drill-grid{grid-template-columns:1fr}}
-.drill-card{display:flex;flex-direction:column}
-.drill-card .head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
-.drill-card ul{margin:10px 0 0;padding-left:19px;font-size:14.5px;line-height:1.55}
-.drill-card li+li{margin-top:8px}
-.drill-meta{font-family:var(--font-ui);font-size:13px;color:var(--muted)}
-
-/* Сессия тренировки ССЯ */
-.session{max-width:740px;margin:0 auto}
-.session-meta{font-family:var(--font-ui);font-size:13.5px;color:var(--muted);margin-bottom:10px}
-.question{
-  font-family:var(--font-text); font-weight:700;
-  font-size:clamp(1.7rem,4.5vw,2.45rem); line-height:1.2;
-  margin:12px 0 8px; overflow-wrap:anywhere;
-}
-.inst{font-family:var(--font-ui);font-size:15px;color:var(--muted);margin:0 0 14px}
-.opts{display:grid;gap:9px;margin-top:12px}
-.opt-btn{
-  display:flex; align-items:center; gap:11px; width:100%;
-  text-align:left; min-height:46px; padding:10px 14px;
-  border:1px solid var(--line); border-radius:10px;
-  background:var(--surface); color:var(--ink);
-  font-family:var(--font-text); font-size:16px;
-}
-.opt-btn:hover:not(:disabled){background:var(--surface-2);border-color:var(--muted)}
-.opt-num{
-  flex:none; width:24px; height:24px; border-radius:6px;
-  background:var(--surface-2); color:var(--muted);
-  font-family:var(--font-ui); font-size:12.5px; font-weight:600;
-  display:grid; place-items:center;
-}
-.keys{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
-.keys button{
-  min-width:40px; min-height:38px; padding:4px 10px;
-  border:1px solid var(--line); border-radius:8px;
-  background:var(--surface); color:var(--ink);
-  font-family:var(--font-ustav); font-size:21px; line-height:1.1;
-}
-.keys button:hover{background:var(--surface-2);border-color:var(--kinovar);color:var(--kinovar)}
-
-.feedback{
-  padding:15px 16px; border-radius:10px; margin:16px 0;
-  background:color-mix(in srgb,var(--ok) 11%,var(--surface));
-  border:1px solid color-mix(in srgb,var(--ok) 32%,var(--line));
-  font-family:var(--font-ui); font-size:14.5px; line-height:1.5;
-  overflow-wrap:anywhere;
-}
-.feedback.bad{
-  background:color-mix(in srgb,var(--kinovar) 10%,var(--surface));
-  border-color:color-mix(in srgb,var(--kinovar) 34%,var(--line));
-}
-.feedback.neutral{
-  background:color-mix(in srgb,var(--lazur) 9%,var(--surface));
-  border-color:color-mix(in srgb,var(--lazur) 30%,var(--line));
-}
-.feedback b.verdict{display:block;font-size:15.5px;margin-bottom:4px}
-.feedback p{margin:6px 0}
-.feedback .canon{font-family:var(--font-text);font-size:18px;font-weight:700;color:var(--ink)}
-.answer-text{white-space:pre-wrap;color:var(--muted)}
-
-.result-big{font-family:var(--font-text);font-size:clamp(2.4rem,6vw,3.4rem);font-weight:700;line-height:1.1;margin:8px 0}
-
-/* Устаревшие слова */
-.words-wrap{max-width:860px;margin:0 auto}
-.seg-inline{
-  display:inline-flex; gap:3px; padding:3px;
-  border:1px solid var(--line); border-radius:10px; background:var(--surface);
-  margin-bottom:16px;
-}
-.seg-inline button{
-  border:0; background:none; color:var(--muted);
-  padding:7px 14px; border-radius:7px; font-weight:500; min-height:36px;
-}
-.seg-inline button:hover{color:var(--ink)}
-.seg-inline button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
-
-.deck-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px}
-.search-box{flex:1 1 220px;min-width:180px}
-.flashcard{
-  display:grid; align-content:center; justify-items:center; gap:12px;
-  width:100%; min-height:clamp(220px,38vh,290px);
-  padding:26px clamp(16px,5vw,44px);
-  border:1px solid var(--line); border-radius:16px;
-  background:var(--surface); color:var(--ink); text-align:center;
-  transition:border-color .15s,background .15s;
-}
-.flashcard:hover{border-color:var(--kinovar)}
-.flashcard[aria-expanded="true"]{
-  background:color-mix(in srgb,var(--yar) 8%,var(--surface));
-  border-color:color-mix(in srgb,var(--yar) 38%,var(--line));
-}
-.card-word{font-family:var(--font-text);font-size:clamp(1.9rem,5.5vw,3rem);line-height:1.15;overflow-wrap:anywhere}
-.card-def{font-family:var(--font-ui);font-size:1.05rem;line-height:1.48;max-width:36rem;color:var(--ink)}
-.card-prompt{font-family:var(--font-ui);font-size:13.5px;color:var(--muted)}
-.deck-actions{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin-top:12px}
-@media(max-width:480px){.deck-actions{grid-template-columns:1fr 1fr} .deck-actions #review-mark{grid-column:1/-1;order:3}}
-
-.quiz-modes,.quiz-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.quiz-modes .span-2{grid-column:1/-1}
-.quiz-choices .btn{justify-content:flex-start;text-align:left;min-height:46px;padding:10px 14px}
-.quiz-choices[data-mode="stress"] .btn{font-family:var(--font-text);font-size:1.25rem}
-.quiz-choices [data-result="correct"]{
-  background:color-mix(in srgb,var(--ok) 15%,var(--surface));
-  border-color:var(--ok); opacity:1; font-weight:600;
-}
-.quiz-choices [data-result="wrong"]{
-  background:color-mix(in srgb,var(--bad) 13%,var(--surface));
-  border-color:var(--bad); opacity:1;
-}
-@media(max-width:520px){.quiz-choices:not([data-mode="stress"]){grid-template-columns:1fr}}
-.quiz-errors{margin:10px 0 0;padding-left:20px;font-family:var(--font-ui);font-size:14.5px}
-.quiz-errors li+li{margin-top:6px}
-
-/* Словарь устаревших слов (таблица-список) */
-.glossary-list{display:grid;gap:8px;margin-top:12px}
-.glossary-row{
-  display:grid; grid-template-columns:minmax(140px,1.1fr) 2fr auto;
-  gap:10px 14px; align-items:center;
-  padding:11px 14px; border:1px solid var(--line); border-radius:10px;
-  background:var(--surface);
-}
-.glossary-term{font-family:var(--font-text);font-weight:700;font-size:16.5px}
-.glossary-def{font-family:var(--font-ui);font-size:14.5px;color:var(--muted)}
-.glossary-pg{font-family:var(--font-ui);font-size:12px;color:var(--faint);margin-left:6px}
-@media(max-width:620px){
-  .glossary-row{grid-template-columns:1fr auto}
-  .glossary-def{grid-column:1/-1}
-}
-</style>
-</head>
-<body>
-<header class="masthead">
-  <div class="wrap">
-    <div class="mh-row">
-      <span class="mh-ini" aria-hidden="true">ѣ</span>
-      <div>
-        <h1>Словник и тренажёр</h1>
-        <p class="sub">Практикум по фонетике ССЯ, запоминалки по учебникам Ремнёвой, Камчатнова и Ивановой, карточки и тренажёр устаревших слов.</p>
-      </div>
-    </div>
-  </div>
-</header>
-
-<div class="subtabs-wrap">
-  <div class="wrap">
-    <nav class="subtabs" id="subtabs" role="tablist" aria-label="Разделы Словника">
-      <button type="button" class="subtab" role="tab" data-view="practice" aria-selected="true">Практикум</button>
-      <button type="button" class="subtab" role="tab" data-view="drills" aria-selected="false">Запоминалки <span class="cnt">5</span></button>
-      <button type="button" class="subtab" role="tab" data-view="words" aria-selected="false">Слова <span class="cnt">180</span></button>
-    </nav>
-  </div>
-</div>
-
-<main class="wrap">
-  <section id="view-practice" aria-label="Практикум по старославянскому языку"></section>
-  <section id="view-drills" aria-label="Тесты-запоминалки и правила" hidden></section>
-  <section id="view-words" class="words-wrap" aria-label="Устаревшие слова" hidden>
-    <div class="seg-inline" id="words-seg" role="tablist" aria-label="Режим работы со словами">
-      <button type="button" role="tab" data-wtab="cards" aria-selected="true">Карточки</button>
-      <button type="button" role="tab" data-wtab="quiz" aria-selected="false">Тренажёр</button>
-      <button type="button" role="tab" data-wtab="glossary" aria-selected="false">Словарь (180)</button>
-    </div>
-
-    <div id="w-cards-panel">
-      <div class="deck-toolbar">
-        <div class="search-box">
-          <input type="search" id="word-search" placeholder="Поиск по слову или значению…" aria-label="Поиск по устаревшим словам">
-        </div>
-        <div class="row" role="group" aria-label="Выбор карточек">
-          <button type="button" class="btn sm" id="all-cards" aria-pressed="true">Все карточки</button>
-          <button type="button" class="btn sm" id="review-cards" aria-pressed="false">На повторение · 0</button>
-          <button type="button" class="btn sm" id="shuffle">Перемешать</button>
-        </div>
-      </div>
-      <div id="deck">
-        <div class="between session-meta">
-          <output id="position" aria-live="polite"></output>
-          <span id="source-page"></span>
-        </div>
-        <button type="button" class="flashcard" id="flashcard" aria-controls="definition" aria-expanded="false">
-          <span class="card-word" id="term"></span>
-          <span class="card-def" id="definition" hidden></span>
-          <span class="card-prompt" id="card-prompt">Показать значение</span>
-        </button>
-        <p class="hint" id="stress-note" hidden>* Предполагаемое ударение.</p>
-        <div class="deck-actions">
-          <button type="button" class="btn" id="previous">Назад</button>
-          <button type="button" class="btn" id="review-mark" aria-pressed="false">На повторение</button>
-          <button type="button" class="btn primary" id="next">Дальше</button>
-        </div>
-      </div>
-      <div class="panel" id="empty-deck" hidden>
-        <p class="hint" id="empty-deck-msg">Здесь появятся карточки, которые ты отметишь для повторения.</p>
-        <button type="button" class="btn primary" id="back-to-all">Показать все карточки</button>
-      </div>
-      <p class="hint" id="storage-note" hidden>Браузер ограничивает сохранение. Отметки доступны до закрытия страницы.</p>
-    </div>
-
-    <div id="w-quiz-panel" hidden>
-      <div class="panel" id="quiz-setup">
-        <h2 tabindex="-1" id="quiz-title">Тренажёр устаревших слов</h2>
-        <p class="hint">Выбери источник слов, длину подхода и тип заданий.</p>
-        <div class="row" style="margin-bottom:14px">
-          <button type="button" class="btn sm active" id="wq-scope-all" aria-pressed="true">Все слова (180)</button>
-          <button type="button" class="btn sm" id="wq-scope-review" aria-pressed="false">На повторение (0)</button>
-          <button type="button" class="btn sm active" id="wq-len-10" aria-pressed="true">10 слов</button>
-          <button type="button" class="btn sm" id="wq-len-20" aria-pressed="false">20 слов</button>
-        </div>
-        <div class="quiz-modes" aria-label="Тип задания">
-          <button type="button" class="btn" data-quiz="meaning">Угадать значение</button>
-          <button type="button" class="btn" data-quiz="word">Выбрать слово</button>
-          <button type="button" class="btn" data-quiz="write">Написать слово</button>
-          <button type="button" class="btn" data-quiz="stress">Поставить ударение</button>
-          <button type="button" class="btn primary span-2" data-quiz="mixed">Смешанная тренировка</button>
-        </div>
-      </div>
-
-      <div class="panel" id="quiz-round" hidden>
-        <div class="between session-meta">
-          <span id="quiz-position"></span>
-          <button type="button" class="btn sm ghost" id="quiz-exit">К выбору заданий</button>
-        </div>
-        <p class="inst" id="quiz-instruction"></p>
-        <h2 class="question" id="quiz-question" tabindex="-1"></h2>
-        <div class="quiz-choices" id="quiz-choices"></div>
-        <form id="quiz-write" class="gap-top" hidden>
-          <label for="quiz-answer">Слово или выражение (ударение можно опустить)</label>
-          <input id="quiz-answer" type="text" required maxlength="120" spellcheck="false" autocapitalize="off" autocomplete="off">
-          <div class="gap-top"><button type="submit" class="btn primary">Проверить</button></div>
-        </form>
-        <div class="feedback" id="quiz-feedback" tabindex="-1" hidden>
-          <b class="verdict" id="quiz-verdict"></b>
-          <p id="quiz-correction"></p>
-        </div>
-        <div class="row gap-top">
-          <button type="button" class="btn ghost" id="quiz-skip">Пропустить</button>
-          <button type="button" class="btn primary" id="quiz-next" hidden>Дальше</button>
-        </div>
-      </div>
-
-      <div class="panel" id="quiz-results" hidden>
-        <div class="eyebrow">Устаревшие слова</div>
-        <h2 tabindex="-1" id="quiz-result-title">Результат</h2>
-        <div class="result-big" id="quiz-score"></div>
-        <ul class="quiz-errors" id="quiz-errors" aria-label="Слова для повторения" hidden></ul>
-        <div class="row gap-top">
-          <button type="button" class="btn primary" id="quiz-retry">Повторить ошибки</button>
-          <button type="button" class="btn" id="quiz-reset">К выбору заданий</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="w-glossary-panel" hidden>
-      <div class="deck-toolbar">
-        <div class="search-box">
-          <input type="search" id="glossary-search" placeholder="Найти слово или значение в словаре…" aria-label="Поиск в словаре устаревших слов">
-        </div>
-        <span class="drill-meta" id="glossary-count"></span>
-      </div>
-      <div class="glossary-list" id="glossary-list"></div>
-    </div>
-  </section>
-</main>
-
-<script id="slovnik-data" type="application/json">${dataBlob}</script>
-<script>
-(() => {
-${logicCode}
-
-const RAW = JSON.parse(document.getElementById('slovnik-data').textContent);
-const catalog = buildPracticeCatalog(RAW.TOPICS, RAW.BASE_BANK, RAW.DRILLS, RAW.TASK_ONE_RAW);
-const dictionary = parseDictionary(RAW.DICTIONARY_PAGES);
+const catalog = buildPracticeCatalog(TOPICS, BASE_BANK, DRILLS, TASK_ONE_RAW);
+const dictionary = parseDictionary(DICTIONARY_PAGES);
 
 const viewPractice = document.getElementById('view-practice');
 const viewDrills = document.getElementById('view-drills');
@@ -550,7 +62,8 @@ function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 function pluralRu(n, one, few, many) {
-  const m10 = n % 10, m100 = n % 100;
+  const m10 = n % 10;
+  const m100 = n % 100;
   if (m10 === 1 && m100 !== 11) return one;
   if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
   return many;
@@ -676,7 +189,7 @@ function renderPracticeHome() {
 }
 
 function renderDrills() {
-  const cards = RAW.DRILLS.map((drill) => {
+  const cards = DRILLS.map((drill) => {
     const act = catalog.activities.get(drill.id);
     const seen = act.questions.filter((q) => saved.hits[q.id]).length;
     return '<article class="panel drill-card">' +
@@ -696,7 +209,7 @@ function renderDrills() {
   viewDrills.innerHTML =
     '<div class="between" style="margin-bottom:14px">' +
       '<div><div class="eyebrow">Справочник и отработка</div><h2 style="margin:2px 0 0;font-family:var(--font-text)">Тесты-запоминалки</h2></div>' +
-      '<span class="drill-meta">5 тематических блоков · ' + RAW.DRILLS.reduce((s, d) => s + d.questions.length, 0) + ' заданий</span>' +
+      '<span class="drill-meta">5 тематических блоков · ' + DRILLS.reduce((s, d) => s + d.questions.length, 0) + ' заданий</span>' +
     '</div>' +
     '<div class="drill-grid">' + cards + '</div>';
 }
@@ -1044,7 +557,7 @@ let activeWTab = 'cards';
 
 function setWTab(tab) {
   activeWTab = tab;
-  for (const [k, el] of Object.entries(wPanels)) el.hidden = k !== tab;
+  for (const [k, panel] of Object.entries(wPanels)) panel.hidden = k !== tab;
   wordsSeg.querySelectorAll('button').forEach((b) => {
     b.setAttribute('aria-selected', String(b.dataset.wtab === tab));
   });
@@ -1056,7 +569,6 @@ wordsSeg.addEventListener('click', (e) => {
   if (b) setWTab(b.dataset.wtab);
 });
 
-// Карточки
 const el = Object.fromEntries([
   'all-cards', 'review-cards', 'shuffle', 'deck', 'position', 'source-page',
   'flashcard', 'term', 'definition', 'card-prompt', 'stress-note',
@@ -1162,7 +674,6 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Словарь устаревших слов (полный список)
 const glossarySearch = document.getElementById('glossary-search');
 const glossaryList = document.getElementById('glossary-list');
 const glossaryCount = document.getElementById('glossary-count');
@@ -1192,7 +703,6 @@ glossaryList.addEventListener('click', (e) => {
   renderGlossary();
 });
 
-// Тренажёр устаревших слов
 const qEl = (name) => document.getElementById('quiz-' + name);
 const qPrompts = {
   meaning: 'Выбери значение этого слова.',
@@ -1341,8 +851,3 @@ qEl('reset').addEventListener('click', () => { showWqPanel('setup'); qEl('title'
 
 renderCards();
 syncWordQuizControls();
-})();
-</script>
-</body>
-</html>`;
-}

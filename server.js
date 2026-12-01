@@ -27,6 +27,20 @@ app.get('/sw.js', (_req, res) => {
   res.sendFile(path.join(__dirname, 'sw.js'));
 });
 
+app.get('/slovnik.html', (_req, res) => {
+  res.type('text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, 'slovnik.html'));
+});
+
+const SLOVNIK_SCRIPTS = new Set(['data.js', 'logic.js', 'app.js']);
+app.get('/src/slovnik/:file', (req, res, next) => {
+  if (!SLOVNIK_SCRIPTS.has(req.params.file)) return next();
+  res.type('application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, 'src', 'slovnik', req.params.file));
+});
+
 app.get(['/', '/index.html'], (_req, res) => {
   res.type('text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache');

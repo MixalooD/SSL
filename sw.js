@@ -3,8 +3,15 @@ const scope = self.registration.scope;
 const index = new URL('index.html', scope).href;
 const stagedIndex = new URL('index.html?ssl-staged', scope).href;
 const cacheName = 'ssl-study:' + scope;
-const appAssets = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png']
-  .map(path => new URL(path, scope).href);
+const appAssets = [
+  'manifest.webmanifest',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'slovnik.html',
+  'src/slovnik/data.js',
+  'src/slovnik/logic.js',
+  'src/slovnik/app.js',
+].map(path => new URL(path, scope).href);
 
 async function downloadIndex() {
   const controller = new AbortController();
@@ -37,9 +44,13 @@ self.addEventListener('install', event => {
     const active = await cache.match(index);
     // Refresh manifest/icons even when the saved study page is already present.
     await cache.addAll(appAssets.map(url => new Request(url, { cache: 'reload' })));
-    if (active) return;
+    if (active) {
+      await self.skipWaiting();
+      return;
+    }
     const page = await downloadIndex();
     await cache.put(index, page);
+    await self.skipWaiting();
   })());
 });
 
@@ -86,6 +97,7 @@ async function update(message) {
     if (stagedRevision && stagedRevision === message.revision) {
       await cache.put(index, staged);
       await cache.delete(stagedIndex);
+      await cache.addAll(appAssets.map(url => new Request(url, { cache: 'reload' })));
       return { state: 'applied' };
     }
   }

@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node src/slovnik/build.js && node --check server.js",
-    "lint": "node --check server.js && node --check src/slovnik/data.js && node --check src/slovnik/logic.js && node --check src/slovnik/template.js && node --check src/slovnik/build.js",
+    "build": "node --check server.js && node --check src/slovnik/data.js && node --check src/slovnik/logic.js && node --check src/slovnik/app.js",
+    "lint": "node --check server.js && node --check src/slovnik/data.js && node --check src/slovnik/logic.js && node --check src/slovnik/app.js",
     "test": "node --test src/slovnik/logic.test.js"
   },
   "dependencies": {

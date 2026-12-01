@@ -328,7 +328,7 @@ const DOC_PAM = "<!doctype html><html><head><meta charset=utf8><meta name=viewpo
   var F = {fon:{f:document.getElementById("f-fon"),doc:DOC_FON},
            noun:{f:document.getElementById("f-noun"),doc:DOC_NOUN},
            pam:{f:document.getElementById("f-pam"),doc:DOC_PAM},
-           slov:{f:document.getElementById("f-slov"),doc:DOC_SLOV}};
+           slov:{f:document.getElementById("f-slov"),url:"./slovnik.html"}};
   var tabT=document.getElementById("tab-temy"), tabP=document.getElementById("tab-pam"), tabS=document.getElementById("tab-slov"), topics=document.getElementById("topics");
   var HASH={fon:"fonetika",noun:"sushchestvitelnoe",pam:"pamyatniki",slov:"slovnik"};
   var TABS=[{s:"temy",el:tabT},{s:"pam",el:tabP},{s:"slov",el:tabS}];
@@ -340,9 +340,21 @@ const DOC_PAM = "<!doctype html><html><head><meta charset=utf8><meta name=viewpo
       if(t) d.setAttribute("data-theme",t); else d.removeAttribute("data-theme");
     }catch(e){}
   }
+  function injectFonts(f){
+    try{
+      var head=f.contentDocument&&f.contentDocument.head;
+      var src=document.getElementById("ssl-offline-fonts");
+      if(!head||!src||f.contentDocument.getElementById("ssl-offline-fonts")) return;
+      head.appendChild(src.cloneNode(true));
+    }catch(e){}
+  }
   function load(k){
     var s=F[k]; if(!s||s.loaded) return; s.loaded=true;
-    s.f.addEventListener("load",function(){ syncTheme(s.f); });
+    s.f.addEventListener("load",function(){ if(s.url) injectFonts(s.f); syncTheme(s.f); });
+    if(s.url){
+      s.f.src=s.url;
+      return;
+    }
     var fonts=document.getElementById("ssl-offline-fonts").outerHTML;
     s.f.srcdoc=s.doc.replace(/&family=(?:Ponomar|Noto\+Sans\+Glagolitic)(?=&)/g,"")
       .replace("</head>",fonts+"</head>");
