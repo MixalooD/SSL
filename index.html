@@ -290,6 +290,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
   <div class="seg" id="seg" role="tablist" aria-label="Разделы">
     <button role="tab" id="tab-temy" data-s="temy" aria-selected="true" aria-controls="f-fon">По темам</button>
     <button role="tab" id="tab-pam" data-s="pam" aria-selected="false" aria-controls="f-pam">По памятникам</button>
+    <button role="tab" id="tab-slov" data-s="slov" aria-selected="false" aria-controls="f-slov">Словник</button>
   </div>
   <details class="app-tools">
     <summary>Приложение</summary>
@@ -307,6 +308,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
   <iframe id="f-fon" role="tabpanel" aria-labelledby="tab-temy" title="Старославянская фонетика" allow="clipboard-write"></iframe>
   <iframe id="f-noun" role="tabpanel" aria-labelledby="tab-temy" title="Имя существительное" allow="clipboard-write" hidden></iframe>
   <iframe id="f-pam" role="tabpanel" aria-labelledby="tab-pam" title="Старославянские памятники" allow="clipboard-write" hidden></iframe>
+  <iframe id="f-slov" role="tabpanel" aria-labelledby="tab-slov" title="Словник и тренажёр" allow="clipboard-write" hidden></iframe>
 </main>
 <aside class="app-notice" id="app-notice" aria-label="Обновление приложения" hidden>
   <p role="status">Новая версия уже скачана.</p>
@@ -325,9 +327,11 @@ const DOC_PAM = "<!doctype html><html><head><meta charset=utf8><meta name=viewpo
 (function(){
   var F = {fon:{f:document.getElementById("f-fon"),doc:DOC_FON},
            noun:{f:document.getElementById("f-noun"),doc:DOC_NOUN},
-           pam:{f:document.getElementById("f-pam"),doc:DOC_PAM}};
-  var tabT=document.getElementById("tab-temy"), tabP=document.getElementById("tab-pam"), topics=document.getElementById("topics");
-  var HASH={fon:"fonetika",noun:"sushchestvitelnoe",pam:"pamyatniki"};
+           pam:{f:document.getElementById("f-pam"),doc:DOC_PAM},
+           slov:{f:document.getElementById("f-slov"),doc:DOC_SLOV}};
+  var tabT=document.getElementById("tab-temy"), tabP=document.getElementById("tab-pam"), tabS=document.getElementById("tab-slov"), topics=document.getElementById("topics");
+  var HASH={fon:"fonetika",noun:"sushchestvitelnoe",pam:"pamyatniki",slov:"slovnik"};
+  var TABS=[{s:"temy",el:tabT},{s:"pam",el:tabP},{s:"slov",el:tabS}];
   var root=document.documentElement;
   function syncTheme(f){
     try{
@@ -337,7 +341,7 @@ const DOC_PAM = "<!doctype html><html><head><meta charset=utf8><meta name=viewpo
     }catch(e){}
   }
   function load(k){
-    var s=F[k]; if(s.loaded) return; s.loaded=true;
+    var s=F[k]; if(!s||s.loaded) return; s.loaded=true;
     s.f.addEventListener("load",function(){ syncTheme(s.f); });
     var fonts=document.getElementById("ssl-offline-fonts").outerHTML;
     s.f.srcdoc=s.doc.replace(/&family=(?:Ponomar|Noto\+Sans\+Glagolitic)(?=&)/g,"")
@@ -349,34 +353,44 @@ const DOC_PAM = "<!doctype html><html><head><meta charset=utf8><meta name=viewpo
   function get(k){ try{return localStorage.getItem(k);}catch(e){return null;} }
   function put(k,v){ try{localStorage.setItem(k,v);}catch(e){} }
   var topic=get("sl-topic")==="noun"?"noun":"fon";
+  var curSec="temy";
   function show(k){
     if(!F[k]) k="fon";
-    if(k!=="pam"){ topic=k; put("sl-topic",k); }
+    if(k==="fon"||k==="noun"){ topic=k; put("sl-topic",k); }
     load(k);
     for(var j in F) F[j].f.hidden = j!==k;
-    var isT=k!=="pam";
-    tabT.setAttribute("aria-selected",isT); tabT.tabIndex=isT?0:-1;
-    tabP.setAttribute("aria-selected",!isT); tabP.tabIndex=isT?-1:0;
-    topics.hidden=!isT;
+    curSec = k==="pam"?"pam":k==="slov"?"slov":"temy";
+    TABS.forEach(function(t){
+      var on=t.s===curSec;
+      t.el.setAttribute("aria-selected",on);
+      t.el.tabIndex=on?0:-1;
+    });
+    topics.hidden=curSec!=="temy";
     topics.querySelectorAll("button[data-t]").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.t===k); });
     tabT.setAttribute("aria-controls","f-"+topic);
-    put("sl-section", isT?"temy":"pam");
+    put("sl-section", curSec);
     try{ history.replaceState(null,"","#"+HASH[k]); }catch(e){}
   }
   document.getElementById("seg").addEventListener("click",function(e){
     var b=e.target.closest("button[data-s]"); if(!b) return;
-    show(b.dataset.s==="pam"?"pam":topic);
+    show(b.dataset.s==="temy"?topic:b.dataset.s);
   });
   document.getElementById("seg").addEventListener("keydown",function(e){
     if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight") return;
-    var n=F.pam.f.hidden?"pam":topic; show(n); (n==="pam"?tabP:tabT).focus();
+    var idx=TABS.findIndex(function(t){ return t.s===curSec; });
+    var next=TABS[(idx+(e.key==="ArrowRight"?1:-1)+TABS.length)%TABS.length];
+    show(next.s==="temy"?topic:next.s);
+    next.el.focus();
   });
   topics.addEventListener("click",function(e){ var b=e.target.closest("button[data-t]"); if(b) show(b.dataset.t); });
   var h=(location.hash||"").slice(1), start;
-  if(h==="pamyatniki") start="pam"; else if(h==="sushchestvitelnoe") start="noun"; else if(h==="fonetika"||h==="temy") start=h==="temy"?topic:"fon";
-  else start = get("sl-section")==="pam" ? "pam" : topic;
+  if(h==="pamyatniki") start="pam"; else if(h==="slovnik") start="slov"; else if(h==="sushchestvitelnoe") start="noun"; else if(h==="fonetika"||h==="temy") start=h==="temy"?topic:"fon";
+  else {
+    var savedSec=get("sl-section");
+    start = savedSec==="pam"?"pam":savedSec==="slov"?"slov":topic;
+  }
   show(start);
-  window.addEventListener("load",function(){ setTimeout(function(){ ["fon","noun","pam"].forEach(function(k){ if(k!==start) load(k); }); },1200); });
+  window.addEventListener("load",function(){ setTimeout(function(){ ["fon","noun","pam","slov"].forEach(function(k){ if(k!==start) load(k); }); },1200); });
 })();
 </script>
 
