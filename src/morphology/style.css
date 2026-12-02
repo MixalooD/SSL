@@ -1,0 +1,288 @@
+/* Единый стиль конспектов по морфологии ССЯ — совпадает с «Фонетикой» и «Именем существительным». */
+:root{
+  --bg:#F2F3EF; --surface:#FFFFFF; --surface-2:#E9EBE5; --ink:#1A1D24; --muted:#5A5F68; --faint:#A9ADA4; --line:#D5D8D0;
+  --kinovar:#AE3720; --lazur:#2D4B8E; --yar:#1C6A57; --umbra:#85652F; --ok:#2A7A4A; --bad:#B42318;
+  --font-ustav:'Ponomar','Literata',Georgia,serif;
+  --font-text:'Literata','PT Serif',Georgia,'Times New Roman',serif;
+  --font-ui:'Golos Text','PT Sans','Segoe UI',system-ui,sans-serif;
+  --font-rec:'Noto Serif','Literata',Georgia,serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14161B; --surface:#1C1F26; --surface-2:#252930; --ink:#E7E5DF; --muted:#A0A5AD; --faint:#5C616A; --line:#31353D;
+  --kinovar:#E2694C; --lazur:#93ABEE; --yar:#4DB59B; --umbra:#D0A768; --ok:#5CC48A; --bad:#F07167; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#14161B; --surface:#1C1F26; --surface-2:#252930; --ink:#E7E5DF; --muted:#A0A5AD; --faint:#5C616A; --line:#31353D;
+  --kinovar:#E2694C; --lazur:#93ABEE; --yar:#4DB59B; --umbra:#D0A768; --ok:#5CC48A; --bad:#F07167; color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-top:64px}
+body{
+  margin:0; padding:0;
+  background:var(--bg); color:var(--ink);
+  font-family:var(--font-text); font-size:17px; line-height:1.6;
+}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:20px}
+@media (max-width:480px){.wrap{padding-inline:14px} body{font-size:16px}}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--kinovar);outline-offset:2px;border-radius:4px}
+
+.ocs{font-family:var(--font-ustav);font-weight:400;font-size:1.12em;letter-spacing:.01em}
+b>.ocs,strong>.ocs{color:var(--kinovar)}
+.rec{font-family:var(--font-rec);font-style:italic;font-weight:400;font-size:.97em}
+.en{color:var(--kinovar)}
+.sf{color:var(--umbra)}
+.muted{color:var(--muted)}
+h2,h3,h4{text-wrap:balance;line-height:1.25}
+p{max-width:76ch}
+
+/* Шапка */
+.masthead{padding-block:30px 16px}
+.eyebrow{
+  font-family:var(--font-ui); font-size:12px; font-weight:600;
+  letter-spacing:.09em; text-transform:uppercase; color:var(--muted);
+}
+.masthead h1{
+  font-family:var(--font-ustav); font-weight:400;
+  font-size:clamp(34px,6vw,56px); line-height:1.04; margin:10px 0 12px; text-wrap:balance;
+}
+.masthead h1 .ini{color:var(--kinovar);font-size:1.18em;line-height:.8}
+.lede{
+  font-family:var(--font-ui); font-size:15px; line-height:1.55;
+  color:var(--muted); max-width:74ch; margin:0;
+}
+
+/* Липкие вкладки */
+.tabs{
+  position:sticky; top:0; z-index:20;
+  background:color-mix(in srgb,var(--bg) 95%,transparent);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.tabs-in{display:flex;gap:3px;overflow-x:auto;scrollbar-width:none;padding-block:8px}
+.tabs-in::-webkit-scrollbar{display:none}
+.tab{
+  font-family:var(--font-ui); font-size:14.5px; font-weight:500;
+  padding:8px 13px; border:0; border-radius:8px;
+  background:none; color:var(--muted); white-space:nowrap; cursor:pointer;
+}
+.tab:hover{color:var(--ink);background:var(--surface-2)}
+.tab[aria-selected="true"]{
+  color:var(--ink); background:var(--surface);
+  box-shadow:inset 0 -2px 0 var(--kinovar);
+}
+
+main{padding-block:24px 80px}
+.panel>h2{font-size:clamp(24px,3.4vw,30px);font-weight:600;margin:0 0 8px}
+.intro{font-family:var(--font-ui);font-size:15px;color:var(--muted);margin:0 0 20px;max-width:74ch}
+.block-h{
+  font-family:var(--font-ui); font-size:12.5px; font-weight:700;
+  letter-spacing:.08em; text-transform:uppercase; color:var(--muted);
+  margin:28px 0 12px; display:flex; align-items:center; gap:10px;
+}
+.block-h:first-of-type{margin-top:18px}
+.block-h::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* Переключатель подгрупп */
+.subchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.chip{
+  font-family:var(--font-ui); font-size:13.5px; font-weight:500;
+  border:1px solid var(--line); border-radius:8px;
+  background:var(--surface); color:var(--muted);
+  padding:6px 12px; cursor:pointer; min-height:36px;
+}
+.chip:hover{color:var(--ink);border-color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* Карточки разрядов / фактов */
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:860px){.grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
+.card{
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--r); padding:14px 16px;
+}
+.card.accent{border-top:3px solid var(--kinovar)}
+.card.accent-lazur{border-top:3px solid var(--lazur)}
+.card.accent-yar{border-top:3px solid var(--yar)}
+.card.accent-umbra{border-top:3px solid var(--umbra)}
+.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.card h3,.card h4{
+  font-family:var(--font-ui); font-size:15.5px; font-weight:700; margin:0;
+}
+.badge{
+  font-family:var(--font-ui); font-size:11.5px; font-weight:600;
+  color:var(--muted); background:var(--surface-2);
+  padding:2px 7px; border-radius:5px; white-space:nowrap;
+}
+.card p{margin:6px 0 0;font-size:15.5px;line-height:1.52}
+.card ul{margin:8px 0 0;padding-left:1.2em;font-size:15.5px;line-height:1.52}
+.card li+li{margin-top:4px}
+.ex-line{margin-top:8px;font-size:16.5px;line-height:1.5}
+
+/* Схемы-цепочки (как .why в существительном) */
+.flow{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:10px; margin:14px 0;
+}
+.flow-step{
+  background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--umbra);
+  border-radius:0 9px 9px 0; padding:11px 14px; font-size:15.5px;
+}
+.flow-step b{display:block;font-family:var(--font-ui);font-size:13.5px;color:var(--umbra);margin-bottom:3px}
+
+/* Примечания и цитаты из памятников */
+.note{
+  margin:12px 0; padding:11px 15px;
+  border-left:3px solid var(--lazur);
+  background:color-mix(in srgb,var(--lazur) 6%,var(--surface));
+  border-radius:0 9px 9px 0; font-size:15.5px; max-width:80ch;
+}
+.note b.t{font-family:var(--font-ui);font-size:13.5px;display:block;margin-bottom:3px;color:var(--lazur)}
+.note.ph{border-left-color:var(--umbra);background:color-mix(in srgb,var(--umbra) 7%,var(--surface))}
+.note.ph b.t{color:var(--umbra)}
+.note.warn{border-left-color:var(--kinovar);background:color-mix(in srgb,var(--kinovar) 6%,var(--surface))}
+.note.warn b.t{color:var(--kinovar)}
+
+.quote{
+  background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--kinovar);
+  border-radius:0 9px 9px 0; padding:11px 15px; margin:10px 0; max-width:80ch;
+}
+.quote .qt{font-family:var(--font-ustav);font-size:19.5px;line-height:1.5}
+.quote .qtr{font-family:var(--font-ui);font-size:13.5px;color:var(--muted);margin-top:4px}
+
+/* Таблицы парадигм и сводные таблицы */
+.tbl-wrap{
+  width:100%; overflow-x:auto; margin:10px 0 18px;
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r);
+}
+table.pd{width:100%;border-collapse:collapse;font-size:16px}
+table.pd th{
+  font-family:var(--font-ui); font-size:12.5px; font-weight:600;
+  color:var(--muted); text-align:left; padding:9px 12px;
+  background:var(--surface-2); border-bottom:1px solid var(--line);
+  white-space:nowrap;
+}
+table.pd th.center, table.pd td.center{text-align:center}
+table.pd td{
+  padding:8px 12px; border-top:1px solid var(--line);
+  vertical-align:top; line-height:1.45;
+}
+table.pd tr.grp td{
+  font-family:var(--font-ui); font-size:12px; font-weight:700;
+  letter-spacing:.07em; text-transform:uppercase; color:var(--kinovar);
+  background:color-mix(in srgb,var(--kinovar) 6%,var(--surface-2));
+  padding:7px 12px;
+}
+table.pd td.c{
+  font-family:var(--font-ui); font-size:13.5px; font-weight:600;
+  color:var(--muted); white-space:nowrap; width:1%;
+}
+table.pd td.ocs-cell{font-family:var(--font-ustav);font-size:19px}
+table.pd tbody tr:not(.grp):hover td{background:color-mix(in srgb,var(--lazur) 5%,transparent)}
+@media (max-width:560px){
+  table.pd th, table.pd td{padding:7px 9px;font-size:14.5px}
+  table.pd td.ocs-cell{font-size:17px}
+}
+.tbl-cap{
+  font-family:var(--font-ui); font-size:13px; color:var(--muted);
+  padding:8px 12px; border-top:1px solid var(--line); background:var(--surface-2);
+}
+
+/* Список суффиксов (как .sfgrid в существительном) */
+.sfgrid{display:grid;gap:8px;margin-top:8px}
+.sfrow{
+  display:grid; grid-template-columns:minmax(130px,195px) minmax(0,1fr);
+  gap:4px 16px; background:var(--surface); border:1px solid var(--line);
+  border-radius:9px; padding:10px 14px; align-items:baseline;
+}
+@media (max-width:600px){.sfrow{grid-template-columns:1fr}}
+.sfrow .s{font-family:var(--font-ustav);font-size:21px;line-height:1.25;color:var(--kinovar)}
+.sfrow .m{font-family:var(--font-ui);font-size:14px;color:var(--muted)}
+.sfrow .x{font-size:16.5px;margin-top:3px;line-height:1.45}
+
+/* Сетка числовых соответствий */
+.numgrid{
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 14px;
+}
+@media (max-width:680px){.numgrid{grid-template-columns:1fr}}
+.numrow{
+  display:flex; align-items:baseline; gap:12px;
+  padding:7px 12px; background:var(--surface); border:1px solid var(--line);
+  border-radius:8px;
+}
+.numrow .n{
+  font-family:var(--font-ui); font-weight:700; font-size:14px;
+  color:var(--kinovar); min-width:54px; font-variant-numeric:tabular-nums;
+}
+.numrow .w{font-family:var(--font-ustav);font-size:19px;line-height:1.35}
+
+/* Поиск по карточкам / таблице */
+.search-bar{
+  display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px;
+}
+.search-bar input{
+  flex:1 1 240px; min-height:40px; padding:8px 12px;
+  border:1px solid var(--line); border-radius:8px;
+  background:var(--surface); color:var(--ink); font-family:var(--font-ui); font-size:14.5px;
+}
+
+/* Тренажёр (как в DOC_NOUN) */
+.drill-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.score{font-family:var(--font-ui);font-size:13.5px;color:var(--muted);margin-left:auto}
+.task{
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--r); padding:18px 20px; max-width:760px;
+}
+.task .tag{
+  font-family:var(--font-ui); font-size:11.5px; font-weight:700;
+  letter-spacing:.06em; text-transform:uppercase; color:var(--kinovar); margin-bottom:6px;
+}
+.task .tq{font-weight:600;font-size:18px;line-height:1.45;margin:0 0 14px}
+.opts{display:grid;gap:7px}
+.opt{
+  display:block; width:100%; text-align:left; font-size:16px; line-height:1.42;
+  padding:10px 13px; border:1px solid var(--line); border-radius:8px;
+  background:var(--bg); cursor:pointer;
+}
+.opt:hover:not(:disabled){border-color:var(--muted);background:var(--surface-2)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,var(--surface));font-weight:600}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 11%,var(--surface))}
+.opt:disabled{cursor:default}
+.fb{
+  margin-top:12px; font-family:var(--font-ui); font-size:14.5px; line-height:1.5;
+  padding:11px 14px; border-radius:8px; background:var(--surface-2);
+}
+.fb b.ok{color:var(--ok)}
+.fb b.no{color:var(--bad)}
+.btn{
+  font-family:var(--font-ui); font-size:14px; font-weight:500;
+  padding:8px 15px; border-radius:8px; border:1px solid var(--line);
+  background:var(--surface); cursor:pointer; min-height:38px;
+}
+.btn:hover:not(:disabled){border-color:var(--muted);background:var(--surface-2)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.primary:hover:not(:disabled){opacity:.92;background:var(--ink)}
+.next-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+
+/* В тетрадь */
+.nb{
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--r); padding:18px 22px; max-width:840px;
+}
+.nb h4{font-family:var(--font-ui);font-size:15px;font-weight:700;margin:18px 0 6px;color:var(--kinovar)}
+.nb h4:first-child{margin-top:0}
+.nb ul{margin:4px 0 0;padding-left:1.2em;font-size:15.5px;line-height:1.55}
+.nb li{margin-bottom:4px}
+.copyrow{display:flex;gap:10px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+.copied{font-family:var(--font-ui);font-size:13.5px;color:var(--ok)}
+.fallback-ta{
+  width:100%; min-height:140px; margin-top:10px; padding:10px;
+  font-family:monospace; font-size:13px; border:1px solid var(--line);
+  border-radius:8px; background:var(--bg); color:var(--ink);
+}

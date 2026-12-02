@@ -33,12 +33,36 @@ app.get('/slovnik.html', (_req, res) => {
   res.sendFile(path.join(__dirname, 'slovnik.html'));
 });
 
+const MORPHOLOGY_PAGES = new Set(['pronoun.html', 'verb.html', 'adj.html', 'numeral.html']);
+app.get('/:page', (req, res, next) => {
+  if (!MORPHOLOGY_PAGES.has(req.params.page)) return next();
+  res.type('text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, req.params.page));
+});
+
 const SLOVNIK_SCRIPTS = new Set(['data.js', 'logic.js', 'app.js']);
 app.get('/src/slovnik/:file', (req, res, next) => {
   if (!SLOVNIK_SCRIPTS.has(req.params.file)) return next();
   res.type('application/javascript; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache');
   res.sendFile(path.join(__dirname, 'src', 'slovnik', req.params.file));
+});
+
+const MORPHOLOGY_ASSETS = new Map([
+  ['style.css', 'text/css; charset=utf-8'],
+  ['engine.js', 'application/javascript; charset=utf-8'],
+  ['data-pronoun.js', 'application/javascript; charset=utf-8'],
+  ['data-verb.js', 'application/javascript; charset=utf-8'],
+  ['data-adj.js', 'application/javascript; charset=utf-8'],
+  ['data-numeral.js', 'application/javascript; charset=utf-8'],
+]);
+app.get('/src/morphology/:file', (req, res, next) => {
+  const mime = MORPHOLOGY_ASSETS.get(req.params.file);
+  if (!mime) return next();
+  res.type(mime);
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, 'src', 'morphology', req.params.file));
 });
 
 app.get(['/', '/index.html'], (_req, res) => {

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Слова с числовым значением — Старославянский язык</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Noto+Serif:ital,wght@0,400;0,600;1,400&family=Ponomar&display=swap">
+<link rel="stylesheet" href="./src/morphology/style.css">
+</head>
+<body>
+<script type="module">
+import { mountLecture } from './src/morphology/engine.js';
+import { NUMERAL_LECTURE } from './src/morphology/data-numeral.js';
+mountLecture(NUMERAL_LECTURE);
+</script>
+</body>
+</html>

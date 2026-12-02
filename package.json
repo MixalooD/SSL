@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js && node --check src/slovnik/data.js && node --check src/slovnik/logic.js && node --check src/slovnik/app.js",
-    "lint": "node --check server.js && node --check src/slovnik/data.js && node --check src/slovnik/logic.js && node --check src/slovnik/app.js",
-    "test": "node --test src/slovnik/logic.test.js"
+    "build": "node --check server.js && node --check src/slovnik/data.js && node --check src/slovnik/logic.js && node --check src/slovnik/app.js && node --check src/morphology/engine.js && node --check src/morphology/data-pronoun.js && node --check src/morphology/data-verb.js && node --check src/morphology/data-adj.js && node --check src/morphology/data-numeral.js",
+    "lint": "node --check server.js && node --check src/slovnik/data.js && node --check src/slovnik/logic.js && node --check src/slovnik/app.js && node --check src/morphology/engine.js && node --check src/morphology/data-pronoun.js && node --check src/morphology/data-verb.js && node --check src/morphology/data-adj.js && node --check src/morphology/data-numeral.js",
+    "test": "node --test src/slovnik/logic.test.js src/morphology/engine.test.js"
   },
   "dependencies": {
     "express": "^4.21.2"

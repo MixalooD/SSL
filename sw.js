@@ -11,6 +11,16 @@ const appAssets = [
   'src/slovnik/data.js',
   'src/slovnik/logic.js',
   'src/slovnik/app.js',
+  'pronoun.html',
+  'verb.html',
+  'adj.html',
+  'numeral.html',
+  'src/morphology/style.css',
+  'src/morphology/engine.js',
+  'src/morphology/data-pronoun.js',
+  'src/morphology/data-verb.js',
+  'src/morphology/data-adj.js',
+  'src/morphology/data-numeral.js',
 ].map(path => new URL(path, scope).href);
 
 async function downloadIndex() {
