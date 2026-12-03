@@ -101,17 +101,18 @@ main{padding-block:24px 80px}
 .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media (max-width:860px){.grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:640px){.grid-2,.grid-3{grid-template-columns:1fr}}
+@media (max-width:640px){.grid-2,.grid-3{grid-template-columns:minmax(0,1fr)}}
 
 .card{
   background:var(--surface); border:1px solid var(--line);
   border-radius:var(--r); padding:14px 16px;
+  min-width:0; overflow-wrap:break-word;
 }
 .card.accent{border-top:3px solid var(--kinovar)}
 .card.accent-lazur{border-top:3px solid var(--lazur)}
 .card.accent-yar{border-top:3px solid var(--yar)}
 .card.accent-umbra{border-top:3px solid var(--umbra)}
-.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.card-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;margin-bottom:6px}
 .card h3,.card h4{
   font-family:var(--font-ui); font-size:15.5px; font-weight:700; margin:0;
 }
@@ -286,3 +287,68 @@ table.pd tbody tr:not(.grp):hover td{background:color-mix(in srgb,var(--lazur) 5
   font-family:monospace; font-size:13px; border:1px solid var(--line);
   border-radius:8px; background:var(--bg); color:var(--ink);
 }
+
+/* Упражнения с открытым ответом */
+.ex-list{display:grid;gap:10px;margin:10px 0 18px;max-width:820px}
+.ex-card{
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--r); padding:14px 16px;
+}
+.ex-q{font-weight:600;font-size:16.5px;line-height:1.45;margin:0 0 10px}
+.ex-ans{
+  border:1px solid var(--line); border-radius:8px;
+  background:var(--bg); overflow:hidden;
+}
+.ex-ans summary{
+  cursor:pointer; list-style:none; padding:8px 13px;
+  font-family:var(--font-ui); font-size:13.5px; font-weight:600;
+  color:var(--kinovar); display:flex; align-items:center; justify-content:space-between; gap:8px;
+  user-select:none;
+}
+.ex-ans summary::-webkit-details-marker{display:none}
+.ex-ans summary::after{content:"▾";font-size:13px;transition:transform .15s ease}
+.ex-ans[open] summary{border-bottom:1px solid var(--line);background:var(--surface-2)}
+.ex-ans[open] summary::after{transform:rotate(180deg)}
+.ex-ans-body{padding:11px 14px;font-size:15.5px;line-height:1.55;user-select:text}
+.ex-ans-body p{margin:0}
+.ex-ans-body p+p{margin-top:8px}
+.ex-ans-foot{
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  margin-top:10px; padding-top:8px; border-top:1px dashed var(--line);
+}
+.ex-copy{
+  font-family:var(--font-ui); font-size:12.5px; font-weight:500;
+  padding:4px 10px; border-radius:6px; border:1px solid var(--line);
+  background:var(--surface); color:var(--muted); cursor:pointer;
+}
+.ex-copy:hover{color:var(--ink);border-color:var(--muted)}
+.ex-copy-status{font-family:var(--font-ui);font-size:12.5px;color:var(--ok)}
+
+/* Переход к связанному разделу */
+.xref{
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px;
+  margin:14px 0 18px; padding:12px 16px; max-width:820px;
+  background:color-mix(in srgb,var(--kinovar) 5%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--kinovar) 30%,var(--line));
+  border-radius:var(--r);
+}
+.xref-body{flex:1 1 280px;font-size:15px;line-height:1.45}
+.xref-body b{display:block;font-family:var(--font-ui);font-size:13.5px;color:var(--kinovar);margin-bottom:2px}
+.xref-btn{white-space:nowrap}
+
+/* Источники и библиография */
+.refs{
+  font-family:var(--font-ui); font-size:13.5px; line-height:1.5;
+  color:var(--muted); margin:10px 0 16px; max-width:82ch;
+}
+.refs a{color:var(--lazur);text-underline-offset:3px}
+.refs .ocs{color:var(--ink);font-size:1.08em}
+.bib{
+  margin-top:18px; padding-top:14px; border-top:1px solid var(--line);
+  font-family:var(--font-ui); font-size:13.5px; line-height:1.55; color:var(--muted);
+}
+.bib h4{margin:0 0 8px;color:var(--ink);font-size:14px}
+.bib ul{margin:0;padding-left:1.2em}
+.bib li{margin-bottom:4px}
+.bib a{color:var(--lazur);text-underline-offset:3px}
+

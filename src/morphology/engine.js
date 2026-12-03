@@ -100,6 +100,15 @@ export function validateLectureData(lecture) {
   if (!Array.isArray(lecture.notebook) || lecture.notebook.length < 2) {
     errors.push('Notebook must contain at least 2 sections');
   }
+  if (lecture.openExercises) {
+    if (!Array.isArray(lecture.openExercises)) {
+      errors.push('openExercises must be an array');
+    } else {
+      lecture.openExercises.forEach((ex, idx) => {
+        if (!ex.q || !ex.answer) errors.push(`OpenExercise #${idx} missing q or answer`);
+      });
+    }
+  }
   return errors;
 }
 
@@ -156,12 +165,37 @@ function renderTable(tbl) {
   }</div>`;
 }
 
+export function renderOpenExercises(items) {
+  if (!Array.isArray(items) || !items.length) return '';
+  return `<div class="ex-list">` + items.map((item) => {
+    const plainAns = stripMarkup(item.answer);
+    return `
+      <article class="ex-card">
+        <p class="ex-q">${formatRichText(item.q)}</p>
+        <details class="ex-ans">
+          <summary>Показать ответ</summary>
+          <div class="ex-ans-body">
+            <p>${formatRichText(item.answer)}</p>
+            ${item.note ? `<p class="muted">${formatRichText(item.note)}</p>` : ''}
+            ${item.table ? renderTable(item.table) : ''}
+            <div class="ex-ans-foot">
+              <button type="button" class="ex-copy" data-copy-ans="${escapeHtml(plainAns)}">Скопировать ответ</button>
+              <span class="ex-copy-status" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+        </details>
+      </article>`;
+  }).join('') + `</div>`;
+}
+
 function renderBlock(block, idx) {
   switch (block.type) {
     case 'heading':
       return `<div class="block-h">${formatRichText(block.text)}</div>`;
     case 'text':
       return `<p>${formatRichText(block.text)}</p>`;
+    case 'source':
+      return `<p class="refs">${formatRichText(block.text)}</p>`;
     case 'list':
       return (block.ordered ? '<ol>' : '<ul>') +
         block.items.map((it) => `<li>${formatRichText(it)}</li>`).join('') +
@@ -207,6 +241,16 @@ function renderBlock(block, idx) {
       `).join('') + '</div>';
     case 'table':
       return renderTable(block);
+    case 'exercises':
+      return renderOpenExercises(block.items);
+    case 'crosslink':
+      return `<div class="xref">
+        <div class="xref-body">
+          ${block.title ? `<b>${formatRichText(block.title)}</b>` : ''}
+          ${formatRichText(block.text)}
+        </div>
+        <button type="button" class="btn xref-btn" data-nav-topic="${escapeHtml(block.topic || 'noun')}" data-nav-tab="${escapeHtml(block.tab || 'num')}" data-nav-target="${escapeHtml(block.target || '')}">${escapeHtml(block.buttonLabel || 'Перейти →')}</button>
+      </div>`;
     case 'switcher': {
       const sid = block.id || ('sw-' + idx);
       const chips = block.views.map((v, i) =>
@@ -222,6 +266,27 @@ function renderBlock(block, idx) {
     default:
       return '';
   }
+}
+
+function navigateToParentTopic(topic, tab, target) {
+  const hashMap = {
+    fon: 'fonetika',
+    noun: 'sushchestvitelnoe',
+    pron: 'mestoimenie',
+    verb: 'glagol',
+    adj: 'prilagatelnoe',
+    num: 'chislitelnye',
+    pam: 'pamyatniki',
+    slov: 'slovnik',
+  };
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'ssl-nav', topic, tab, target }, '*');
+    return;
+  }
+  try {
+    sessionStorage.setItem('ssl-pending-jump', JSON.stringify({ topic, tab, target }));
+  } catch {}
+  window.location.href = `./index.html#${hashMap[topic] || 'sushchestvitelnoe'}`;
 }
 
 export function mountLecture(lecture) {
@@ -246,17 +311,28 @@ export function mountLecture(lecture) {
     <main class="wrap" id="panels">
       ${lecture.tabs.map((t, i) => {
         if (t.id === 'drill') {
+          const openHtml = Array.isArray(lecture.openExercises) && lecture.openExercises.length
+            ? `<div class="block-h">Упражнения с открытым ответом</div>
+               <p class="intro">Сформулируй ответ самостоятельно, затем открой эталон и сверь разбор. Формы в ключах можно выделять и копировать как текст.</p>
+               ${renderOpenExercises(lecture.openExercises)}`
+            : '';
           return `<section class="panel" id="p-drill" role="tabpanel" aria-labelledby="tab-drill"${i === 0 ? '' : ' hidden'}>
             <h2>Тренажёр по лекции</h2>
-            <p class="intro">Вопросы строго по материалам презентации «${escapeHtml(lecture.title)}». Выбери раздел или проверь всю тему целиком.</p>
+            <p class="intro">Вопросы по материалам лекции «${escapeHtml(lecture.title)}». Выбери раздел или проверь всю тему целиком.</p>
             <div class="drill-top" id="drill-top"></div>
             <div id="drill-stage"></div>
+            ${openHtml}
           </section>`;
         }
         if (t.id === 'nb') {
+          const bibHtml = Array.isArray(lecture.bibliography) && lecture.bibliography.length
+            ? `<div class="bib"><h4>Источники</h4><ul>${lecture.bibliography.map((b) =>
+                `<li>${formatRichText(b.text)}${b.url ? ` <a href="${escapeHtml(b.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(b.linkLabel || 'Электронная копия')}</a>` : ''}</li>`
+              ).join('')}</ul></div>`
+            : '';
           return `<section class="panel" id="p-nb" role="tabpanel" aria-labelledby="tab-nb"${i === 0 ? '' : ' hidden'}>
             <h2>В тетрадь</h2>
-            <p class="intro">Краткий структурированный конспект всех положений презентации. Можно скопировать целиком.</p>
+            <p class="intro">Краткий структурированный конспект всех положений лекции. Можно скопировать целиком.</p>
             <div class="copyrow">
               <button type="button" class="btn primary" id="nb-copy">Скопировать конспект</button>
               <span class="copied" id="nb-copied" role="status" aria-live="polite"></span>
@@ -267,6 +343,7 @@ export function mountLecture(lecture) {
                 <h4>${formatRichText(sec.heading)}</h4>
                 <ul>${sec.items.map((it) => `<li>${formatRichText(it)}</li>`).join('')}</ul>
               `).join('')}
+              ${bibHtml}
             </div>
           </section>`;
         }
@@ -297,18 +374,46 @@ export function mountLecture(lecture) {
     if (b) showTab(b.dataset.tab);
   });
 
-  // Switcher chips inside panels
+  // Switcher chips, cross-topic navigation, and exercise copy buttons inside panels
   document.getElementById('panels').addEventListener('click', (e) => {
     const chip = e.target.closest('button[data-sw]');
-    if (!chip) return;
-    const sw = chip.dataset.sw;
-    const idx = chip.dataset.idx;
-    document.querySelectorAll(`button[data-sw="${sw}"]`).forEach((b) => {
-      b.setAttribute('aria-pressed', String(b.dataset.idx === idx));
-    });
-    document.querySelectorAll(`.sw-pane[data-sw-pane="${sw}"]`).forEach((p) => {
-      p.hidden = p.dataset.idx !== idx;
-    });
+    if (chip) {
+      const sw = chip.dataset.sw;
+      const idx = chip.dataset.idx;
+      document.querySelectorAll(`button[data-sw="${sw}"]`).forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.idx === idx));
+      });
+      document.querySelectorAll(`.sw-pane[data-sw-pane="${sw}"]`).forEach((p) => {
+        p.hidden = p.dataset.idx !== idx;
+      });
+      return;
+    }
+
+    const navBtn = e.target.closest('button[data-nav-topic]');
+    if (navBtn) {
+      navigateToParentTopic(
+        navBtn.dataset.navTopic,
+        navBtn.dataset.navTab || '',
+        navBtn.dataset.navTarget || '',
+      );
+      return;
+    }
+
+    const copyAnsBtn = e.target.closest('button[data-copy-ans]');
+    if (copyAnsBtn) {
+      const txt = copyAnsBtn.dataset.copyAns || '';
+      const statusEl = copyAnsBtn.nextElementSibling;
+      const done = (msg) => {
+        if (!statusEl) return;
+        statusEl.textContent = msg;
+        setTimeout(() => { statusEl.textContent = ''; }, 2500);
+      };
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(txt).then(() => done('Ответ скопирован.'), () => done('Выдели текст ответа вручную.'));
+      } else {
+        done('Выдели текст ответа вручную.');
+      }
+    }
   });
 
   // Drill engine
@@ -462,3 +567,4 @@ export function mountLecture(lecture) {
   } catch {}
   showTab(initialTab);
 }
+

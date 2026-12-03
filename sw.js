@@ -15,6 +15,7 @@ const appAssets = [
   'verb.html',
   'adj.html',
   'numeral.html',
+  'src/morphology/ponomar.css',
   'src/morphology/style.css',
   'src/morphology/engine.js',
   'src/morphology/data-pronoun.js',
