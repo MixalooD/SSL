@@ -20,6 +20,7 @@ const viewPractice = document.getElementById('view-practice');
 const viewDrills = document.getElementById('view-drills');
 const viewWords = document.getElementById('view-words');
 const subtabs = document.getElementById('subtabs');
+subtabs.querySelector('[data-view="drills"] .cnt').textContent = DRILLS.length;
 let activeView = 'practice';
 
 function setView(v) {
@@ -89,6 +90,12 @@ const modeDescs = {
   wrong: 'Повтори задания, в которых ошибся или открыл ответ. Верный ответ уберёт их из списка.',
 };
 const OCS_KEYS = ['ѣ', 'ѧ', 'ѫ', 'ѩ', 'ѭ', 'ѥ', 'ꙗ', 'ъ', 'ь', 'ѕ', 'ѹ', 'ѿ', '-'];
+
+const CHAIN_KEYS = [...OCS_KEYS, ' → ', '*', 'ē', 'ō', 'ě', 'ĭ', 'ŭ', 'r̥', 'l̥'];
+
+function answerKeys(question) {
+  return question.kind === 'c' || question.id.startsWith('liquidchains') ? CHAIN_KEYS : OCS_KEYS;
+}
 
 function btnHtml(label, action, cl = '', ariaLabel = '') {
   return '<button type="button" class="btn ' + cl + '" data-act="' + action + '"' +
@@ -188,6 +195,16 @@ function renderPracticeHome() {
     (!storageOk ? '<p class="hint gap-top">Браузер ограничивает сохранение прогресса. Текущая тренировка доступна.</p>' : '');
 }
 
+function drillReference(drill) {
+  if (!drill.reference) return '';
+  return drill.reference.map(({ title, explanation, routes }) =>
+    '<details class="chain-reference"><summary>' + esc(title) + '</summary><ul>' +
+      routes.map(([branch, chain, example]) => '<li><b>' + esc(branch) + '</b><br>' +
+        esc(chain) + '<br>' + esc(example) + '</li>').join('') +
+      '</ul><p class="hint">' + esc(explanation) + '</p></details>'
+  ).join('');
+}
+
 function renderDrills() {
   const cards = DRILLS.map((drill) => {
     const act = catalog.activities.get(drill.id);
@@ -200,16 +217,16 @@ function renderDrills() {
         btnHtml('Начать тест', 'drill-' + drill.id, 'primary sm', 'Начать тест: ' + drill.title) +
         '<span class="drill-meta">Пройдено ' + seen + ' из ' + drill.questions.length + '</span>' +
       '</div>' +
-      '<details><summary>Правила, примеры и расхождения учебников</summary><ul>' +
+      '<details><summary>' + esc(drill.rulesLabel || 'Правила, примеры и расхождения учебников') + '</summary><ul>' +
         drill.rules.map((r) => '<li>' + esc(r) + '</li>').join('') +
-      '</ul></details>' +
+      '</ul>' + drillReference(drill) + '</details>' +
     '</article>';
   }).join('');
 
   viewDrills.innerHTML =
     '<div class="between" style="margin-bottom:14px">' +
       '<div><div class="eyebrow">Справочник и отработка</div><h2 style="margin:2px 0 0;font-family:var(--font-text)">Тесты-запоминалки</h2></div>' +
-      '<span class="drill-meta">5 тематических блоков · ' + DRILLS.reduce((s, d) => s + d.questions.length, 0) + ' заданий</span>' +
+      '<span class="drill-meta">' + DRILLS.length + ' ' + pluralRu(DRILLS.length, 'блок', 'блока', 'блоков') + ' · ' + DRILLS.reduce((s, d) => s + d.questions.length, 0) + ' заданий</span>' +
     '</div>' +
     '<div class="drill-grid">' + cards + '</div>';
 }
@@ -303,7 +320,7 @@ function feedbackHtml(q, a) {
     (q.kind !== 'o' ? '<p class="canon">' + esc(q.answers[0]) + '</p>' : '') +
     '<p>' + esc(q.note) + '</p>' +
     (a.ok === null
-      ? '<p><b>Что важно упомянуть:</b> ' + esc(q.answers[0]) + '</p>' +
+      ? '<p class="answer-model"><b>Что важно упомянуть:</b> ' + esc(q.answers[0]) + '</p>' +
         '<div class="row gap-top">' + btnHtml('Всё объяснил', 'yes-' + q.id, 'primary sm') + btnHtml('Повторить позже', 'no-' + q.id, 'sm') + '</div>'
       : '') +
   '</div>';
@@ -318,7 +335,7 @@ function renderSession() {
   const a = r.records[q.id];
   const open = q.kind === 'o';
   const exam = r.mode === 'exam';
-  const kindLabel = { s: 'Слогоделение', o: 'Развёрнутый ответ', i: 'Письменный ответ', m: 'Выбор ответа' }[q.kind];
+  const kindLabel = { c: 'Цепочка изменений', s: 'Слогоделение', o: 'Развёрнутый ответ', i: 'Письменный ответ', m: 'Выбор ответа' }[q.kind];
   const gradedCount = Object.values(r.records).filter((x) => x.ok !== null).length;
   const rightCount = Object.values(r.records).filter((x) => x.ok === true).length;
 
@@ -333,8 +350,8 @@ function renderSession() {
         (open
           ? '<textarea id="ans" rows="4" maxlength="4000" placeholder="Объясни своими словами…">' + esc(r.draft) + '</textarea>'
           : '<input id="ans" type="text" maxlength="180" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(r.draft) + '" placeholder="Введи ответ">') +
-        '<div class="keys" aria-label="Старославянские буквы">' +
-          OCS_KEYS.map((k, i) => '<button type="button" data-act="key-' + i + '" aria-label="Вставить ' + esc(k) + '">' + esc(k) + '</button>').join('') +
+        '<div class="keys" aria-label="Символы для ответа">' +
+          answerKeys(q).map((k, i) => '<button type="button" data-act="key-' + i + '" aria-label="Вставить ' + esc(k.trim()) + '">' + esc(k.trim()) + '</button>').join('') +
         '</div>' +
         btnHtml(exam ? 'Сохранить ответ' : open ? 'Сверить с образцом' : 'Проверить', 'submit', 'primary');
     }
@@ -478,7 +495,7 @@ function handlePracticeAction(b) {
   if (act.startsWith('key-')) {
     const input = document.getElementById('ans');
     if (!input) return;
-    const ch = OCS_KEYS[Number(act.slice(4))];
+    const ch = answerKeys(currentQ())[Number(act.slice(4))];
     input.setRangeText(ch, input.selectionStart, input.selectionEnd, 'end');
     input.focus();
     input.dispatchEvent(new Event('input'));

@@ -206,6 +206,9 @@ details[open]>summary::after{content:'−'}
 .drill-card .head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
 .drill-card ul{margin:10px 0 0;padding-left:19px;font-size:14.5px;line-height:1.55}
 .drill-card li+li{margin-top:8px}
+.chain-reference{margin-top:10px;overflow-wrap:anywhere}
+.chain-reference .hint{margin-top:8px}
+.answer-model{white-space:pre-line;overflow-wrap:anywhere}
 .drill-meta{font-family:var(--font-ui);font-size:13px;color:var(--muted)}
 
 .session{max-width:740px;margin:0 auto}
@@ -345,7 +348,7 @@ details[open]>summary::after{content:'−'}
   <div class="wrap">
     <nav class="subtabs" id="subtabs" role="tablist" aria-label="Разделы Словника">
       <button type="button" class="subtab" role="tab" data-view="practice" aria-selected="true">Практикум</button>
-      <button type="button" class="subtab" role="tab" data-view="drills" aria-selected="false">Запоминалки <span class="cnt">5</span></button>
+      <button type="button" class="subtab" role="tab" data-view="drills" aria-selected="false">Запоминалки <span class="cnt"></span></button>
       <button type="button" class="subtab" role="tab" data-view="words" aria-selected="false">Слова <span class="cnt">180</span></button>
     </nav>
   </div>

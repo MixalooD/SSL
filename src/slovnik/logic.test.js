@@ -22,7 +22,9 @@ const dictionary = parseDictionary(DICTIONARY_PAGES);
 
 test('catalog builds all topics, drills, task-one lists, and unique IDs', () => {
   assert.equal(catalog.topics.length, 8);
-  assert.equal(DRILLS.length, 5);
+  assert.equal(DRILLS.length, 7);
+  assert.ok(catalog.activities.has('correctionv3'));
+  assert.ok(catalog.activities.has('liquidchains'));
   assert.equal(catalog.taskOne.length, 4);
   assert.equal(catalog.byId.size, catalog.bank.length);
   for (let i = 0; i < 8; i++) {
@@ -58,6 +60,22 @@ test('checkPracticeAnswer grades multiple-choice, text, syllable, and open quest
   const qChoice = catalog.byId.get('33');
   assert.equal(checkPracticeAnswer(qChoice, 'I, регрессивная'), true);
   assert.equal(checkPracticeAnswer(qChoice, 'II, регрессивная'), false);
+});
+
+test('liquid chains require all stages, in order, and keep vowel length significant', () => {
+  const drill = DRILLS.find(({ id }) => id === 'liquidchains');
+  assert.equal(drill.reference.length, 12);
+  for (const { routes } of drill.reference) {
+    assert.ok(routes.every(([branch, chain, example]) => branch && chain && example));
+  }
+
+  const cards = catalog.activities.get(drill.id).questions;
+  const question = cards.find(({ kind, word }) => kind === 'c' && word === 'полон ∥ плѣнъ');
+  assert.equal(checkPracticeAnswer(question, '*pelnъ → *pēlnъ → *plēnъ → плѣнъ'), true);
+  assert.equal(checkPracticeAnswer(question, 'pelnъ > pe\u0304lnъ -> plēnъ => плѣнъ'), true);
+  assert.equal(checkPracticeAnswer(question, '*pelnъ → *plēnъ → плѣнъ'), false);
+  assert.equal(checkPracticeAnswer(question, '*pelnъ → *pelnъ → *plenъ → плѣнъ'), false);
+  assert.equal(checkPracticeAnswer(question, '*pelnъ → *plēnъ → *pēlnъ → плѣнъ'), false);
 });
 
 test('createExamRound is deterministic across 12 variants and covers all 8 topics', () => {

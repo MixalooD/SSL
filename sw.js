@@ -9,6 +9,7 @@ const appAssets = [
   'icons/icon-512.png',
   'slovnik.html',
   'src/slovnik/data.js',
+  'src/slovnik/data-revision.js',
   'src/slovnik/logic.js',
   'src/slovnik/app.js',
   'pronoun.html',

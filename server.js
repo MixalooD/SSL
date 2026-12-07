@@ -41,7 +41,7 @@ app.get('/:page', (req, res, next) => {
   res.sendFile(path.join(__dirname, req.params.page));
 });
 
-const SLOVNIK_SCRIPTS = new Set(['data.js', 'logic.js', 'app.js']);
+const SLOVNIK_SCRIPTS = new Set(['data.js', 'data-revision.js', 'logic.js', 'app.js']);
 app.get('/src/slovnik/:file', (req, res, next) => {
   if (!SLOVNIK_SCRIPTS.has(req.params.file)) return next();
   res.type('application/javascript; charset=utf-8');

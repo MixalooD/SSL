@@ -91,12 +91,20 @@ export function buildPracticeCatalog(topics, baseBank, drills, taskOneRaw) {
   return { topics, allTopics, bank, activities, taskOne, byId };
 }
 
+function normChain(value) {
+  return String(value ?? '')
+    .split(/→|(?:-|=)?>/u)
+    .map((step) => normOcs(step.replaceAll('*', '').trim()).replace(/\s+/gu, ''))
+    .join('→');
+}
+
 export function checkPracticeAnswer(question, value, skip = false) {
   if (skip) return false;
   if (question.kind === 'o') return null;
   if (question.kind === 'm') return value === question.answers[0];
-  const candidate = normOcs(value, question.kind);
-  return question.answers.some((ans) => normOcs(ans, question.kind) === candidate);
+  const normalize = question.kind === 'c' ? normChain : (answer) => normOcs(answer, question.kind);
+  const candidate = normalize(value);
+  return question.answers.some((ans) => normalize(ans) === candidate);
 }
 
 export function createExamRound(catalog, variant) {
