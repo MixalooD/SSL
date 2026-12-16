@@ -95,7 +95,7 @@ export const PRONOUN_LECTURE = {
               label: 'Личные и возвратное',
               blocks: [
                 {
-                  type: 'table',
+                  type: 'table', chain: 'personal',
                   ocsCells: true,
                   headers: ['Падеж', '1 лицо', '2 лицо', 'Возвратное'],
                   rows: [
@@ -127,7 +127,7 @@ export const PRONOUN_LECTURE = {
               label: 'Неличные (твёрдый и мягкий)',
               blocks: [
                 {
-                  type: 'table',
+                  type: 'table', chain: 'demonstrative',
                   ocsCells: true,
                   headers: [
                     { text: 'Падеж', rowspan: 2 },
@@ -163,7 +163,7 @@ export const PRONOUN_LECTURE = {
               label: 'Вопросительные къто, чьто',
               blocks: [
                 {
-                  type: 'table',
+                  type: 'table', chain: 'question',
                   ocsCells: true,
                   headers: ['Падеж', '{къто}', '{чьто}'],
                   rows: [

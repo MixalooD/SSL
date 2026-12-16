@@ -51,7 +51,10 @@ app.get('/src/slovnik/:file', (req, res, next) => {
 
 const MORPHOLOGY_ASSETS = new Map([
   ['ponomar.css', 'text/css; charset=utf-8'],
+  ['chains.css', 'text/css; charset=utf-8'],
   ['style.css', 'text/css; charset=utf-8'],
+  ['chains.js', 'application/javascript; charset=utf-8'],
+  ['forms.js', 'application/javascript; charset=utf-8'],
   ['engine.js', 'application/javascript; charset=utf-8'],
   ['data-pronoun.js', 'application/javascript; charset=utf-8'],
   ['data-verb.js', 'application/javascript; charset=utf-8'],

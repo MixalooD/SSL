@@ -156,3 +156,66 @@ test('index.html preserves PWA/sw.js invariants and DOC_NOUN slide-audit updates
   assert.ok(doc.includes('id="dual-task"') && doc.includes('id="vocative-block"'));
 });
 
+
+import { tableForm, nounForm, numeral, derivative } from './forms.js';
+
+test('homographs retain the person and number of the selected cell', () => {
+  const aorist = (word, row, group) => tableForm('aorist', word, { col: 0, row, group });
+  const second = aorist('може', '2 л.', 'Единственное число');
+  assert.deepEqual(second.steps, ['мощи', 'мог + е', 'може']);
+  assert.match(second.note, /ты мог/);
+  assert.match(second.note, /первой палатализации/);
+  assert.match(aorist('може', '3 л.', 'Единственное число').note, /он мог/);
+  assert.match(aorist('можете', '2 л.', 'Множественное число').note, /вы могли/);
+  assert.match(aorist('можете', '3 л.', 'Двойственное число').note, /они двое могли/);
+  assert.match(tableForm('aorist', 'зна', { col: 2, row: '2 л.', group: 'Единственное число' }).steps[1], /∅/);
+});
+
+test('compound forms separate the gender of the participle from person of the auxiliary', () => {
+  const participle = tableForm('perfect', 'носила', { col: 0, row: 'Ед. ч.', index: 1 });
+  assert.match(participle.title, /ж\. р\./);
+  assert.match(tableForm('perfect', 'носила', { col: 0, row: 'Дв. ч.', index: 0 }).title, /м\. р\./);
+  assert.match(tableForm('perfect', 'ѥси', { col: 2, row: 'Ед. ч.' }).title, /2 л\./);
+});
+
+test('declension, derivation and compound numerals use different explanations', () => {
+  const locative = nounForm('рѫцѣ', { w: 'рѫка', st: ['рѫк', 'рѫц'] }, '*ā', 'М. ед.');
+  assert.match(locative.note, /к → ц/);
+  assert.deepEqual(derivative(['лов', 'ьць'], 'Названия лиц', 'от глаголов').steps,
+    ['ловити', 'лов + ьць', 'ловьць']);
+  assert.match(numeral('12','дъва на десѧте').note, /местный/);
+  assert.match(numeral('50','пѧть десѧтъ').note, /родительном/);
+  assert.match(tableForm('demonstrative', 'того', {col: 0, span: 2, row: 'Р.'}).title, /м\. р\. \/ ср\. р\./);
+  assert.match(tableForm('hard', 'добраꙗ', {col: 2, row: 'И.'}).steps[1], /добра \+ ꙗ/);
+});
+
+test('every word in a tagged paradigm has an explanation and a final form', () => {
+  let total = 0;
+  function walk(object) {
+    if (!object || typeof object !== 'object') return;
+    if (!object.chain) return Object.values(object).forEach(walk);
+    let group = '';
+    for (const r of object.rows) {
+      if (r.group) { group = r.group; continue; }
+      let col = 0;
+      const row = stripMarkup(r.cells[0].text || r.cells[0]);
+      for (const cell of r.cells.slice(1)) {
+        const span = cell.colspan || 1;
+        const text = stripMarkup(cell.text || cell);
+        const words = text.match(/[\p{Script=Cyrillic}’]+/gu) || [];
+        words.forEach((word,index) => {
+          if (['наряду', 'с'].includes(word) || (object.chain === 'optative' && span === 4) ||
+            (object.chain === 'tens' && word.length === 1)) return;
+          const result = tableForm(object.chain, word, {col,span,group,row,index});
+          assert.ok(result?.note, word);
+          assert.ok(result.steps.at(-1).split(' ').includes(word), word);
+          assert.doesNotMatch(JSON.stringify(result), /undefined|NaN/);
+          total++;
+        });
+        col += span;
+      }
+    }
+  }
+  ALL_LECTURES.forEach(walk);
+  assert.ok(total > 600);
+});

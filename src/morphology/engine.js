@@ -160,7 +160,7 @@ function renderTable(tbl) {
     }).join('') + '</tr>';
   }).join('') + '</tbody>';
 
-  return `<div class="tbl-wrap"><table class="pd">${thead}${tbody}</table>${
+  return `<div class="tbl-wrap"><table class="pd"${tbl.chain ? ' data-chain="' + escapeHtml(tbl.chain) + '"' : ''}>${thead}${tbody}</table>${
     tbl.caption ? `<div class="tbl-cap">${formatRichText(tbl.caption)}</div>` : ''
   }</div>`;
 }
@@ -289,6 +289,8 @@ function navigateToParentTopic(topic, tab, target) {
   window.location.href = `./index.html#${hashMap[topic] || 'sushchestvitelnoe'}`;
 }
 
+import { mountChains } from './chains.js';
+
 export function mountLecture(lecture) {
   document.title = lecture.title;
 
@@ -355,6 +357,8 @@ export function mountLecture(lecture) {
       }).join('')}
     </main>
   `;
+
+  const linkExamples = mountChains();
 
   // Tab switching with persistence
   const storeKey = `ssl-morph-tab-${lecture.id}`;
@@ -516,6 +520,7 @@ export function mountLecture(lecture) {
 
       const fb = document.getElementById('d-fb');
       fb.innerHTML = `<b class="${res.correct ? 'ok' : 'no'}">${res.correct ? 'Верно.' : 'Неверно.'}</b> ${formatRichText(res.explanation)}`;
+      linkExamples(fb);
       fb.hidden = false;
       document.getElementById('d-next').hidden = false;
       renderDrillTop();
