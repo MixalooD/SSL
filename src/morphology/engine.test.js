@@ -234,3 +234,15 @@ test('translations distinguish pronoun homographs and verb forms', () => {
   assert.equal(lex.get('молимъ').translation,'тот, кого просят');
   assert.equal(numeral('12-й', 'въторыи на десѧте').translation, 'двенадцатый');
 });
+
+test('interrogative pronouns distinguish the front vowel from the back vowel', () => {
+  const lex = examples();
+  for (const row of ['И.', 'В.']) {
+    const form = tableForm('question', 'чьто', {col: 1, row});
+    assert.deepEqual(form.steps, ['*kĭ + to', '*čĭto', '*čьto', 'чьто']);
+    assert.deepEqual(form.steps, lex.get('чьто').steps);
+    assert.ok(form.title.includes(row));
+  }
+  assert.equal(lex.get('ничьтоже').steps[0], '*kĭ + to');
+  assert.equal(lex.get('къто').steps[0], '*kъ + to');
+});

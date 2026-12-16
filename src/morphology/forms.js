@@ -160,6 +160,17 @@ function imperative(w, who) {
   );
 }
 
+function interrogative(w, row) {
+  const title = labels('Вопросительное местоимение', row);
+  if (w === 'чьто') return card(title,
+    ['*kĭ + to', '*čĭto', '*čьto', 'чьто'],
+    'Первая палатализация. Перед кратким *ĭ переднего ряда *k перешло в *č (ч). Позже *ĭ дало ь. В составе слова выделяются чь- и частица -то. Сравни къто, где после к стоит ъ заднего ряда.',
+    'что');
+  return card(title, ['*kъ + to', '*kъto', 'къто'],
+    'В основе къ- гласный заднего ряда, поэтому к сохранилось. В родственной основе *kĭ- передний гласный вызвал первую палатализацию. Так возникло ч в чьто.',
+    'кто');
+}
+
 export function tableForm(type, w, context) {
   const result = analyzeCell(type, w, context);
   if (!result) return;
@@ -316,6 +327,7 @@ function analyzeCell(type, w, { col: c, span = 1, group = '', row = '', index = 
     );
   }
   if (type === 'question') {
+    if (w === 'чьто' || w === 'къто') return interrogative(w, row);
     const b = w.match(/^(чес|чьс|чь|ч|къ|к|ц)/)[0];
     return card(
       labels('Вопросительное местоимение', row),
@@ -1015,12 +1027,6 @@ export function examples() {
     );
   for (const [w, lemma, parts, note] of [
     [
-      'чьто',
-      'чь-',
-      'чь + то',
-      'К вопросительной основе присоединяется частица -то. Сравни косвенную форму чесо.',
-    ],
-    [
       'намъ',
       'мы',
       'на + мъ',
@@ -1131,5 +1137,15 @@ export function examples() {
     си: 'В ряду сь, си, се это женский род. В ряду ми, ти, си это форма дательного падежа со значением «себе».',
   }))
     lex.get(w).note = note + ' ' + lex.get(w).note;
+  for (const w of ['чьто', 'къто']) {
+    const base = interrogative(w);
+    lex.set(w, base);
+    for (const [word, item] of lex) {
+      if (word !== w && word.includes(w)) {
+        item.steps.unshift(...base.steps);
+        item.note += ' ' + base.note;
+      }
+    }
+  }
   return lex;
 }
