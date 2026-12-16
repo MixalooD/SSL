@@ -20,6 +20,7 @@ const appAssets = [
   'src/morphology/chains.css',
   'src/morphology/style.css',
   'src/morphology/chains.js',
+  'src/morphology/translations.js',
   'src/morphology/forms.js',
   'src/morphology/engine.js',
   'src/morphology/data-pronoun.js',

@@ -146,3 +146,9 @@ dialog.word-dialog {
     padding-inline: 16px;
   }
 }
+.word-reading .word-translation {
+  margin: 0 0 8px;
+  color: var(--yar);
+  font: 600 19px/1.35 var(--font-ui);
+  overflow-wrap: anywhere;
+}

@@ -54,6 +54,7 @@ const MORPHOLOGY_ASSETS = new Map([
   ['chains.css', 'text/css; charset=utf-8'],
   ['style.css', 'text/css; charset=utf-8'],
   ['chains.js', 'application/javascript; charset=utf-8'],
+  ['translations.js', 'application/javascript; charset=utf-8'],
   ['forms.js', 'application/javascript; charset=utf-8'],
   ['engine.js', 'application/javascript; charset=utf-8'],
   ['data-pronoun.js', 'application/javascript; charset=utf-8'],

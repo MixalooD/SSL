@@ -63,8 +63,9 @@ function reader() {
     body.replaceChildren();
     const items = entries.get(b);
     if (items.length > 1) body.append(node('p', 'word-other', 'Варианты разбора в таблицах раздела'));
-    for (const { title, steps, note } of items) {
+    for (const { title, steps, note, translation } of items) {
       const section = node('section', 'word-reading');
+      if (translation) section.append(node('p', 'word-translation', translation));
       const path = node('div', 'word-path');
       for (const s of steps) {
         const step = node('span', 'word-step', s);
@@ -109,13 +110,37 @@ function reader() {
   function inline(root) {
     root.querySelectorAll('.ocs,.quote .qt').forEach((el) => {
       if (el.closest('.legend,#pftbl,table[data-chain] tbody tr:not(.grp) td:not(:first-child)')) return;
-      mark(el, (w) => {
+      mark(el, (w, index) => {
+        if (w === 'овъ' && el.textContent.includes('…'))
+          return [{ ...glossary.get(w), translation: index === 1 ? 'другой' : 'один' }];
+        if (['онъ', 'она', 'оно'].includes(w) && el.parentElement.textContent.includes('3 лица'))
+          return [{ ...glossary.get(w), translation: w === 'онъ' ? 'он' : w }];
+        if (
+          el.closest('#p-ranks') &&
+          ['ты', 'вы', 'ва', 'мы', 'вѣ', 'азъ', 'и', 'ѥ', 'ꙗ'].includes(w) &&
+          byWord.has(w)
+        ) {
+          const item = byWord.get(w).find((x) => x.title.includes('И. ·'));
+          if (item) return [item];
+        }
         if (w.length === 1) {
           if (w === 'и' && el.textContent.includes('посъла и'))
             return byWord
               .get('и')
               ?.filter((x) => x.title.includes('В. · Единственное') && x.title.includes('м. р.'));
           if (!['и', 'ѥ', 'ꙗ', 'ѩ', 'ѭ'].includes(w) || el.textContent.includes(' и ')) return;
+        }
+        if (w === 'тъ' && el.textContent.includes('тъ бо'))
+          return [{ ...byWord.get(w)[0], translation: 'он (здесь — «ибо он любит вас»)' }];
+        if (['тъ', 'та', 'то'].includes(w) && el.closest('#p-ranks') && byWord.has(w)) {
+          const item = byWord.get(w)[0];
+          return [
+            {
+              ...item,
+              translation: w === 'тъ' ? 'тот, этот (уже упомянутый)' : item.translation,
+              note: 'Указывает на уже известный предмет без подчёркивания расстояния. Сравни сь — «этот, рядом» и онъ — «вон тот».',
+            },
+          ];
         }
         if (w === 'же' || w === 'на') return;
         if (w === 'си' && el.textContent.includes('ми, ти')) return byWord.get(w);

@@ -1,6 +1,8 @@
+import { meaning, tableMeaning, numberMeaning } from './translations.js';
+
 // The same spelling can occupy several cells. Keep the grammatical coordinates.
-export function card(title, steps, note) {
-  return { title, steps: steps.filter((s, i) => s && s !== steps[i - 1]), note };
+export function card(title, steps, note, translation) {
+  return { title, translation, steps: steps.filter((s, i) => s && s !== steps[i - 1]), note };
 }
 const split = (w, stem) => (w.length > stem.length ? stem + ' + ' + w.slice(stem.length) : stem);
 const genders = ['м. р.', 'ср. р.', 'ж. р.'];
@@ -18,15 +20,6 @@ function finite(type, w, c, who) {
     ][c];
     const simple = c < 2;
     const title = labels(simple ? 'Простой аорист' : 'Сигматический аорист', who);
-    const person = Number(who[0]) - 1;
-    const dual = who.includes('Двойственное');
-    const singular = who.includes('Единственное');
-    const subject = (
-      singular ? ['я', 'ты', 'он'] : dual ? ['мы двое', 'вы двое', 'они двое'] : ['мы', 'вы', 'они']
-    )[person];
-    const action = (
-      singular ? ['мог', 'шёл', 'знал', 'видел', 'был'] : ['могли', 'шли', 'знали', 'видели', 'были']
-    )[c];
     const end = w.slice(base.length);
     let note, parts;
     if (simple) {
@@ -53,11 +46,7 @@ function finite(type, w, c, who) {
             base +
             'шѧ.';
     }
-    return card(
-      title,
-      [verb, ...parts, w],
-      '«' + gloss + '», здесь «' + subject + ' ' + action + '». ' + note,
-    );
+    return card(title, [verb, ...parts, w], 'Инфинитив означает «' + gloss + '». ' + note);
   }
   if (type === 'imperfect') {
     const [verb, base, suffix] = [
@@ -171,7 +160,14 @@ function imperative(w, who) {
   );
 }
 
-export function tableForm(type, w, { col: c, span = 1, group = '', row = '', index = 0 }) {
+export function tableForm(type, w, context) {
+  const result = analyzeCell(type, w, context);
+  if (!result) return;
+  result.translation = tableMeaning(type, w, context);
+  return result;
+}
+
+function analyzeCell(type, w, { col: c, span = 1, group = '', row = '', index = 0 }) {
   const who = labels(row, group);
   const gender = genders.slice(c % 3, (c % 3) + span).join(' / ');
   const where = labels(row.replace(/^(Ед|Мн|Дв)\. /, ''), group, gender);
@@ -360,7 +356,7 @@ const sources = Object.fromEntries(
     'лов:ловити льст:льстити твор:творити слѣп:слѣпъ стар:старъ чрьн:чрьнъ жѧ:жѧти крьсти:крьстити съвѣдѣ:съвѣдѣти оучи:оучити ' +
     'грѣш:грѣхъ длъж:длъгъ къниж:кънига мѫчен:мѫченъ поуштен:поуштенъ врат:врата мыт:мыто рыб:рыба ход:ходъ кънигъ:кънига ' +
     'пророч:пророкъ кънѧг:кънѧзь раб:рабъ кади:кадити почрьпа:почрьпати ры:рыти жил:жити съньм:съньмъ сѫд:сѫдъ храни:хранити жит:жито тьм:тьма ' +
-    'свѣтил:свѣтило почрьпал:почрьпало нож:ножь десн:деснъ град:градъ сѫч:сѫкъ корабл:корабль двьр:двьрь въдов:въдова дъшт:дъшти чѧд:чѧдо ' +
+    'свѣтил:свѣтило почрьпал:почрьпало нож:ножь десн:деснъ град:градъ сѫч:сѫкъ корабл:корабль двьр:двьрь въдов:въдова дъшт:дъска чѧд:чѧдо ' +
     'агн:агнѧ жрѣб:жрѣбѧ тел:телѧ козьл:козьлъ благ:благъ крот:кротъкъ хытр:хытръ тѣсн:тѣснъ чист:чистъ глѫб:глѫбокъ ист:истъ тиш:тихъ ' +
     'гръд:гръдъ свѧт:свѧтъ враж:врагъ прав:правъ зъл:зълъ клѧ:клѧти моли:молити весел:веселъ милосрьд:милосрьдъ богат:богатъ лѫкав:лѫкавъ ' +
     'блѫдьнич:блѫдьникъ ѥпископ:ѥпископъ мьниш:мьнихъ цѣсар:цѣсарь бъдѣ:бъдѣти видѣ:видѣти въскрьс:въскрьснѫти жела:желати жи:жити помышл:помыслити'
@@ -376,6 +372,7 @@ export function derivative([stem, suffix, gloss], category, note) {
     къниж: 'г → ж',
     пророч: 'к → ч',
     сѫч: 'к → ч',
+    дъшт: 'ск → шт',
     тиш: 'х → ш',
     враж: 'г → ж',
     блѫдьнич: 'к → ч',
@@ -385,13 +382,14 @@ export function derivative([stem, suffix, gloss], category, note) {
   return card(
     labels('Словообразование', category.replace(/^\d+\. /, '')),
     [sources[stem], stem + ' + ' + suffix, stem + suffix],
-    (gloss ? 'В примере — «' + gloss + '». ' : '') +
+    (gloss === 'дв. ч.' ? 'Двойственное число. ' : '') +
       'Модель на -' +
       suffix +
       ' (' +
       note +
       ').' +
       (change ? ' Обрати внимание на чередование ' + change + '.' : ''),
+    meaning(stem + suffix) || gloss,
   );
 }
 
@@ -420,6 +418,7 @@ export function nounForm(w, col, kind, coord) {
     labels('Существительное', kind, coord),
     [col.w, change && split(col.st[0] + end, col.st[0]), [st, suffix, end].filter(Boolean).join(' + '), w],
     info,
+    (w === col.w ? '' : 'В начальной форме — ') + meaning(col.w),
   );
 }
 
@@ -491,13 +490,13 @@ export function numeral(n, w) {
                     ? 'Название тысячи женского рода. Сравни дъвѣ тысѫшти.'
                     : 'Отдельное название десяти тысяч.';
   }
-  return card(title, [ord && units[num], parts, w], note);
+  return card(title, [ord && units[num], parts, w], note, numberMeaning(n, w));
 }
 
 export function examples() {
   const lex = new Map();
   function add(w, title, parts, note) {
-    lex.set(w, card(title, [...parts, w], note));
+    lex.set(w, card(title, [...parts, w], note, meaning(w)));
   }
   for (const w of (
     'нести стати знати молити быти имѣти ꙗсти ѣсти дати вѣдѣти видѣти разорити двигнѫти начѧти хотѣти ' +
@@ -1117,5 +1116,20 @@ export function examples() {
     ['пѧтьѭ', 'пѧть', 'пѧт + ьѭ', 'Творительный единственного числа. Сравни вариант пѧтиѭ.'],
   ])
     add(w, 'Образование формы', [lemma, parts], note);
+  for (const [w, parts, note] of [
+    ['дроугыи', 'дроугъ + и', 'В сочетании овъ … дроугыи переводим «один … другой».'],
+    ['толикъ', 'то + лик + ъ', 'Указывает на количество или величину. Сравни коликъ — «сколько?».'],
+    ['селикъ', 'се + лик + ъ', 'Указывает на количество или величину того, что перед глазами.'],
+    ['ѥликъ', 'ѥ + лик + ъ', 'Соотносится с толикъ в сочетании «сколько … столько».'],
+    ['н’ѥ', 'вън + ѥ', 'После предлога перед местоимением появляется н.'],
+  ])
+    add(w, 'Местоимение', [parts], note);
+  for (const [w, note] of Object.entries({
+    сь: 'Говорящий указывает на близкий предмет. Сравни «сей день» — «этот день».',
+    онъ: 'Как указательное местоимение обозначает удалённый предмет. В роли личного местоимения переводится «он».',
+    овъ: 'В паре овъ … овъ первое слово значит «один», второе — «другой». Так же переводятся пары овъ … инъ и овъ … дроугыи.',
+    си: 'В ряду сь, си, се это женский род. В ряду ми, ти, си это форма дательного падежа со значением «себе».',
+  }))
+    lex.get(w).note = note + ' ' + lex.get(w).note;
   return lex;
 }

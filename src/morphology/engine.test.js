@@ -157,17 +157,17 @@ test('index.html preserves PWA/sw.js invariants and DOC_NOUN slide-audit updates
 });
 
 
-import { tableForm, nounForm, numeral, derivative } from './forms.js';
+import { tableForm, nounForm, numeral, derivative, examples } from './forms.js';
 
 test('homographs retain the person and number of the selected cell', () => {
   const aorist = (word, row, group) => tableForm('aorist', word, { col: 0, row, group });
   const second = aorist('може', '2 л.', 'Единственное число');
   assert.deepEqual(second.steps, ['мощи', 'мог + е', 'може']);
-  assert.match(second.note, /ты мог/);
+  assert.match(second.translation, /ты мог/);
   assert.match(second.note, /первой палатализации/);
-  assert.match(aorist('може', '3 л.', 'Единственное число').note, /он мог/);
-  assert.match(aorist('можете', '2 л.', 'Множественное число').note, /вы могли/);
-  assert.match(aorist('можете', '3 л.', 'Двойственное число').note, /они двое могли/);
+  assert.match(aorist('може', '3 л.', 'Единственное число').translation, /он мог/);
+  assert.match(aorist('можете', '2 л.', 'Множественное число').translation, /вы могли/);
+  assert.match(aorist('можете', '3 л.', 'Двойственное число').translation, /они двое могли/);
   assert.match(tableForm('aorist', 'зна', { col: 2, row: '2 л.', group: 'Единственное число' }).steps[1], /∅/);
 });
 
@@ -208,6 +208,7 @@ test('every word in a tagged paradigm has an explanation and a final form', () =
             (object.chain === 'tens' && word.length === 1)) return;
           const result = tableForm(object.chain, word, {col,span,group,row,index});
           assert.ok(result?.note, word);
+          assert.ok(result.translation && !result.translation.includes("undefined"), word);
           assert.ok(result.steps.at(-1).split(' ').includes(word), word);
           assert.doesNotMatch(JSON.stringify(result), /undefined|NaN/);
           total++;
@@ -218,4 +219,18 @@ test('every word in a tagged paradigm has an explanation and a final form', () =
   }
   ALL_LECTURES.forEach(walk);
   assert.ok(total > 600);
+});
+
+test('translations distinguish pronoun homographs and verb forms', () => {
+  const lex = examples();
+  for (const [w, item] of lex) assert.ok(item.translation, w);
+  assert.match(lex.get('сь').translation, /^этот/);
+  assert.equal(lex.get('си').translation, 'эта');
+  const sg = { group: 'Единственное число', row: 'Д.', col: 2 };
+  assert.equal(tableForm('personal', 'си', sg).translation, 'себе');
+  assert.equal(tableForm('personal', 'ти', {...sg, col: 1}).translation, 'тебе');
+  assert.equal(tableForm('demonstrative', 'ти', {group:'Множественное число', row:'И.', col:0}).translation,'те');
+  assert.equal(tableForm('present','молимъ',{group:'Множественное число',row:'1 л.',col:3}).translation,'мы просим');
+  assert.equal(lex.get('молимъ').translation,'тот, кого просят');
+  assert.equal(numeral('12-й', 'въторыи на десѧте').translation, 'двенадцатый');
 });
