@@ -12,6 +12,8 @@ const appAssets = [
   'src/slovnik/data-revision.js',
   'src/slovnik/logic.js',
   'src/slovnik/app.js',
+  'src/slovnik/paradigms.js',
+  'src/slovnik/morph.js',
   'pronoun.html',
   'verb.html',
   'adj.html',

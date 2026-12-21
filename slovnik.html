@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Noto+Serif:ital,wght@0,400;0,600;1,400&family=Ponomar&display=swap">
+<link rel="stylesheet" href="./src/morphology/ponomar.css">
 <style>
 :root{
   --bg:#F2F3EF; --surface:#FFFFFF; --surface-2:#E9EBE5; --ink:#1A1D24; --muted:#5A5F68; --faint:#A9ADA4; --line:#D5D8D0;
@@ -329,6 +330,32 @@ details[open]>summary::after{content:'−'}
   .glossary-row{grid-template-columns:1fr auto}
   .glossary-def{grid-column:1/-1}
 }
+
+.ms-wrap{max-width:740px;margin:auto;display:grid;gap:14px;font:15px/1.5 var(--font-ui);overflow-wrap:anywhere}
+.ms-wrap .panel{min-width:0}
+.ms-wrap h2{margin-top:5px}
+.ms-row,.ms-top{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.ms-top{justify-content:space-between;margin:0}
+.ms-wrap progress{width:100%;accent-color:var(--yar);height:8px;margin:10px 0 17px}
+.ms-word{font:1.4em/1.35 var(--font-ustav);color:var(--ink)}
+.ms-pair{font-size:clamp(19px,5vw,26px);margin:9px 0}
+.ms-wrap summary{cursor:pointer;font-weight:600;padding:13px 0;color:var(--yar)}
+.ms-wrap details,.ms-rule{border-top:1px solid var(--line);margin-top:9px}
+.ms-rule{padding-top:10px}
+.ms-wrap .ms-examples{margin:0 0 12px;padding:0 12px;border:none;background:var(--surface-2);border-radius:10px}
+.ms-examples summary{font-size:14px;padding:10px 0}
+.ms-examples details{margin:0;padding:0 6px 4px}
+.ms-rule strong{margin-right:10px;color:var(--lazur)}
+.ms-rule p,.ms-call p{margin:6px 0}
+.ms-call{padding:14px;margin:12px 0 16px;background:var(--surface-2);border-radius:10px}
+.ms-call strong{color:var(--kinovar)}
+.ms-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(73px,1fr));gap:8px;margin:14px 0}
+.ms-grid .btn{font:19px var(--font-rec);min-height:46px}
+.ms-trap{grid-template-columns:1fr}
+.ms-trap .btn{font:16px/1.45 var(--font-ui);text-align:left;justify-content:start}
+.ms-keys .btn{font:21px var(--font-ustav);padding:4px 9px;min-width:36px}
+.ms-wrap input{width:100%;font-size:20px;padding:10px;background:var(--surface);color:var(--ink);border:1px solid var(--faint);border-radius:8px}
+@media(max-width:540px){.subtabs{display:grid;grid-template-columns:1fr 1fr}.subtab{padding-inline:4px}.ms-wrap{font-size:14px}.ms-wrap .btn.sm{min-height:39px}}
 </style>
 </head>
 <body>
@@ -338,7 +365,7 @@ details[open]>summary::after{content:'−'}
       <span class="mh-ini" aria-hidden="true">ѣ</span>
       <div>
         <h1>Словник и тренажёр</h1>
-        <p class="sub">Практикум по фонетике ССЯ, запоминалки по учебникам Ремнёвой, Камчатнова и Ивановой, карточки и тренажёр устаревших слов.</p>
+        <p class="sub">Фонетика, морфология и устаревшие слова.</p>
       </div>
     </div>
   </div>
@@ -348,6 +375,7 @@ details[open]>summary::after{content:'−'}
   <div class="wrap">
     <nav class="subtabs" id="subtabs" role="tablist" aria-label="Разделы Словника">
       <button type="button" class="subtab" role="tab" data-view="practice" aria-selected="true">Практикум</button>
+      <button type="button" class="subtab" role="tab" data-view="morph" aria-selected="false" aria-controls="view-morph">Морфология</button>
       <button type="button" class="subtab" role="tab" data-view="drills" aria-selected="false">Запоминалки <span class="cnt"></span></button>
       <button type="button" class="subtab" role="tab" data-view="words" aria-selected="false">Слова <span class="cnt">180</span></button>
     </nav>
@@ -356,6 +384,7 @@ details[open]>summary::after{content:'−'}
 
 <main class="wrap">
   <section id="view-practice" aria-label="Практикум по старославянскому языку"></section>
+  <section id="view-morph" aria-label="Классы глаголов и типы склонения" hidden></section>
   <section id="view-drills" aria-label="Тесты-запоминалки и правила" hidden></section>
   <section id="view-words" class="words-wrap" aria-label="Устаревшие слова" hidden>
     <div class="seg-inline" id="words-seg" role="tablist" aria-label="Режим работы со словами">

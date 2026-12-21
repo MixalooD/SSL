@@ -1,3 +1,4 @@
+import { mountMorph } from './morph.js';
 import { TOPICS, BASE_BANK, DRILLS, TASK_ONE_RAW, DICTIONARY_PAGES } from './data.js';
 import {
   buildPracticeCatalog,
@@ -21,10 +22,13 @@ const viewDrills = document.getElementById('view-drills');
 const viewWords = document.getElementById('view-words');
 const subtabs = document.getElementById('subtabs');
 subtabs.querySelector('[data-view="drills"] .cnt').textContent = DRILLS.length;
+const viewMorph = document.getElementById('view-morph');
+mountMorph(viewMorph);
 let activeView = 'practice';
 
 function setView(v) {
   activeView = v;
+  viewMorph.hidden = v !== 'morph';
   viewPractice.hidden = v !== 'practice';
   viewDrills.hidden = v !== 'drills';
   viewWords.hidden = v !== 'words';
