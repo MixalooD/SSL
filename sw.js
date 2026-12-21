@@ -138,4 +138,4 @@ self.addEventListener('message', event => {
     .catch(() => reply.postMessage({ state: 'error' }));
   event.waitUntil(queue);
 });
-// Refresh the offline morphology explanations for interrogative pronouns.
+// Offline content revision 2026-12-21-r1 (parable, line 9).

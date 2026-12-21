@@ -1,18 +1,25 @@
-import { lines, analyses, comparisons } from './text.js';
+import { lines, analyses, comparisons, datives } from './text.js';
 
 const words = lines.flatMap(line => line.words);
 const byId = new Map(words.map(word => [word.id, word]));
+const dativeById = new Map(datives.flatMap(group => group.ids.map(id => [id, group])));
+const bracket = symbol => `<span class="dv-bracket" aria-hidden="true">${symbol}</span>`;
 const marked = words.filter(word => word.focus);
 export function mountParable(document) {
   const panel = document.getElementById('p-devy');
   const number = word => word.id.split('.')[0];
-  const source = word => `<span class="dv-token"><button lang="cu" data-word="${word.id}" class="dv-word${word.focus ? ' dv-mark' : ''}" aria-haspopup="dialog">${word.form}</button>${word.punct || ''}${word.stop ? '<i aria-hidden="true"></i>' : ''}</span>`;
+  const source = word => {
+    const group = dativeById.get(word.id);
+    const left = group?.ids[0] === word.id ? bracket('[') : '';
+    const right = group?.ids.at(-1) === word.id ? bracket(']') : '';
+    return `<span class="dv-token">${left}<button lang="cu" data-word="${word.id}" class="dv-word${word.focus ? ' dv-mark' : ''}" aria-haspopup="dialog">${word.form}</button>${right}${word.punct || ''}${word.stop ? '<i aria-hidden="true"></i>' : ''}</span>`;
+  };
 
   panel.innerHTML = `
     <header>
       <div class="eyebrow">Остромирово Евангелие · Мф. 25, 1–13</div>
       <h2>О десяти девах</h2>
-      <p class="panel-intro">Нажми на слово, чтобы увидеть цепочку и перевод. Синим подчёркнуты слова из пометок, чертой отмечены границы предложений.</p>
+      <p class="panel-intro">Нажми на слово, чтобы увидеть цепочку и перевод. Синим подчёркнуты слова из пометок, чертой отмечены границы предложений. В квадратных скобках — дательный самостоятельный.</p>
       <div class="dv-toolbar ui">
         <button id="dv-repeat" class="btn primary">По пометкам · ${marked.length}</button>
         <label><input type="checkbox" id="dv-translation" checked> Перевод</label>
@@ -53,6 +60,7 @@ export function mountParable(document) {
   }
   function draw(word, comparing = false) {
     const review = list === marked;
+    const group = dativeById.get(word.id);
     const [topic, chain, explanation] = analyses[word.ref];
     const related = new Set();
     for (const group of comparisons) {
@@ -77,6 +85,12 @@ export function mountParable(document) {
         <h4>${topic}</h4>
         <div class="dv-chain">${chain.split(' → ').map(step => `<span>${step}</span>`).join('<b>→</b>')}</div>
         <p>${explanation}</p>
+        ${group ? `<section class="dv-syntax">
+          <h4>Дательный самостоятельный</h4>
+          <div lang="cu">[${group.ids.map(id => byId.get(id).form).join(' ')}]</div>
+          <strong>${group.sense}</strong>
+          <p>${group.syntax}</p>
+        </section>` : ''}
         <div class="dv-grammar"><strong>${word.lemma.replace(/ (?:\*\S+|I{1,3}|IV|V)$/, '')}</strong> · ${word.parse}<p>${word.note}</p></div>
         ${comparing ? `<button id="dv-back" class="btn">Вернуться к «${returnTo.form}»</button>` : links ? `<h4>Сравни в тексте</h4><div class="dv-compare">${links}</div>` : ''}
       </div>`;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lines, analyses, comparisons } from './text.js';
+import { lines, analyses, comparisons, datives } from './text.js';
 
 const words = lines.flatMap(line => line.words);
 const keyed = new Map(words.map(w => [w.id, w]));
@@ -33,4 +33,15 @@ test('Similar spellings preserve context and distinct sound changes', () => {
   assert.match(analyses['13.4'][1], /t-j/);
   assert.match(analyses['21.1'][1], /d-te.*ste/);
   assert.ok(words.filter(w => w.focus).every(w => w.form && analyses[w.ref]));
+});
+
+test('въпль shows prothesis before the epenthetic l and vocalization', () => {
+  const [, chain, note] = analyses['9.2'];
+  assert.match(chain, /^\*ъp- → \*vъp- .*vъplь → въпль → вопль$/);
+  assert.match(note, /въз-ъпити/);
+});
+
+test('Dative absolutes span the line break and include the dependent supine', () => {
+  assert.deepEqual(datives.map(group => group.ids.map(id => keyed.get(id).form).join(' ')),
+    ['моудѧщоу же женихоу', 'идѫщамъ же имъ коупитъ']);
 });

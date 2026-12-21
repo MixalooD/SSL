@@ -49,3 +49,11 @@ body:has(#dv-card[open]) {overflow:hidden}
   .dv-ru {font-size:14px}
   .dv-top,.dv-bottom,#dv-content {padding-inline:15px}
 }
+.dv-bracket {color:var(--kinovar);font:700 1.05em/1 var(--font-ui)}
+.dv-syntax {font-size:15px;margin:14px 0}
+.dv-syntax [lang=cu] {font:23px/1.6 var(--font-ustav);color:var(--kinovar)}
+@media print {
+  .dv-bracket {color:black}
+  .dv-line {break-inside:avoid}
+  .dv-toolbar,.dv-help {display:none}
+}
