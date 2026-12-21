@@ -45,3 +45,12 @@ test('Dative absolutes span the line break and include the dependent supine', ()
   assert.deepEqual(datives.map(group => group.ids.map(id => keyed.get(id).form).join(' ')),
     ['моудѧщоу же женихоу', 'идѫщамъ же имъ коупитъ']);
 });
+
+test('The text preserves нимь and distinguishes positional softness from *nj', () => {
+  assert.equal(keyed.get('17.4').form, 'нимь');
+  for (const id of ['17.3', '17.4']) {
+    assert.match(analyses[id][2], /м˙/);
+    assert.match(analyses[id][2], /нимъ/);
+  }
+  assert.match(analyses['17.4'][1], /н’и-м˙ь/);
+});

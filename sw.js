@@ -138,4 +138,4 @@ self.addEventListener('message', event => {
     .catch(() => reply.postMessage({ state: 'error' }));
   event.waitUntil(queue);
 });
-// Offline content revision 2026-12-21-r1 (parable, line 9).
+// Offline content revision 2026-12-21-r2 (parable, lines 9 and 17).
