@@ -1,0 +1,36 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { lines, analyses, comparisons } from './text.js';
+
+const words = lines.flatMap(line => line.words);
+const keyed = new Map(words.map(w => [w.id, w]));
+
+test('22 translated lines, one complete analysis per occurrence', () => {
+  assert.equal(lines.length, 22);
+  assert.equal(keyed.size, 157);
+  assert.equal(words.filter(w => w.stop).length, 16);
+  lines.forEach(({ words, translation }, i) => {
+    assert.ok(translation);
+    words.forEach((w, j) => {
+      assert.equal(w.id, `${i + 1}.${j + 1}`);
+      assert.doesNotMatch(w.form, /[a-z|#@>]/i);
+      assert.ok(w.meaning && w.note && w.parse && w.lemma);
+      assert.equal(w.form.toLowerCase(), keyed.get(w.ref).form.toLowerCase());
+      const [title, stages, explanation] = analyses[w.ref];
+      assert.ok(title && stages && explanation);
+      assert.match(stages, /→|∥/);
+    });
+  });
+  for (const group of comparisons) for (const id of group) assert.ok(analyses[id]);
+});
+
+test('Similar spellings preserve context and distinct sound changes', () => {
+  assert.match(keyed.get('3.1').parse, /В мн/);
+  assert.match(keyed.get('7.3').parse, /Т мн/);
+  assert.match(keyed.get('20.6').parse, /Р мн/);
+  assert.match(analyses['13.1'][1], /nik-oi.*nici/);
+  assert.match(analyses['8.8'][1], /nokt/);
+  assert.match(analyses['13.4'][1], /t-j/);
+  assert.match(analyses['21.1'][1], /d-te.*ste/);
+  assert.ok(words.filter(w => w.focus).every(w => w.form && analyses[w.ref]));
+});

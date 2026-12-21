@@ -41,12 +41,18 @@ app.get('/:page', (req, res, next) => {
   res.sendFile(path.join(__dirname, req.params.page));
 });
 
-const SLOVNIK_SCRIPTS = new Set(['data.js', 'data-revision.js', 'logic.js', 'app.js']);
+const SLOVNIK_SCRIPTS = new Set(['data.js', 'data-revision.js', 'logic.js', 'app.js', 'morph.js', 'paradigms.js']);
 app.get('/src/slovnik/:file', (req, res, next) => {
   if (!SLOVNIK_SCRIPTS.has(req.params.file)) return next();
   res.type('application/javascript; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache');
   res.sendFile(path.join(__dirname, 'src', 'slovnik', req.params.file));
+});
+
+app.get('/src/parable/:file', (req, res, next) => {
+  if (!['reader.css', 'reader.js', 'text.js'].includes(req.params.file)) return next();
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, 'src', 'parable', req.params.file));
 });
 
 const MORPHOLOGY_ASSETS = new Map([
