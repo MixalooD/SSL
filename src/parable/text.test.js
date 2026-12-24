@@ -81,3 +81,12 @@ test('title admits two readings and the yat is conditional', () => {
   assert.equal(analyses['1.7'][1], 'цѣсарьствиѥ ∥ царствиѥ');
   assert.match(originsFor(keyed.get('1.7'))[0].part, /только при чтении/);
 });
+
+test('tense yers distinguish position from tension', () => {
+  for (const ref of ['4.7','6.7','1.7','10.1','21.7','12.1','15.4','1.4','9.6','14.9','16.1']) {
+    assert.match(analyses[ref][2], /напряжён/);
+    assert.match(analyses[ref][2], /слаб/);
+  }
+  assert.match(analyses['21.7'][2], /сильный/);
+  assert.match(analyses['4.7'][1], /bujь/);
+});
