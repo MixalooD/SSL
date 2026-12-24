@@ -1,4 +1,22 @@
 import { lines, analyses, comparisons, datives } from './text.js';
+import { originsFor } from './vowels.js';
+
+function renderOrigins(word) {
+  const items = originsFor(word);
+  if (!items.length) return '';
+  return `<section class="dv-origins">
+    <h4>Происхождение гласных</h4>
+    ${items.map(({letter, part, type, chain, note}, index) => `
+      <div class="dv-origin">
+        <div>${items.length > 1 ? (index + 1) + '. ' : ''}<span lang="cu">${letter}</span> · ${part}</div>
+        <strong>${type}</strong>
+        <div class="dv-source">${chain}</div>
+        <p>${note}</p>
+      </div>`).join('')}
+    ${items.some(i => i.letter !== 'ѣ') ? '<small>Юсы восходят к сочетаниям гласного с *m или *n. Йотация в ѩ и ѭ не объясняет происхождение носового.</small>' : ''}
+  </section>`;
+}
+
 
 const words = lines.flatMap(line => line.words);
 const byId = new Map(words.map(word => [word.id, word]));
@@ -26,6 +44,7 @@ export function mountParable(document) {
       </div>
       <details class="ui dv-help"><summary>Как читать разбор</summary>
         <p>Звёздочка перед словом отмечает реконструкцию, а перед типом склонения — древнюю основу. Стрелки показывают шаги разбора, знак ∥ разделяет сопоставляемые формы. Сокращение под титлом относится к письму. Для слов без звуковой перемены показано чтение.</p>
+        <p>Ять ѣ может восходить к долгому монофтонгу *ē или к дифтонгу *ai, *oi. Для выбора проверь корень или окончание. Юсы ѧ, ѫ и их йотированные варианты ѩ, ѭ отражают результат слияния гласного с *m или *n перед согласным или на конце слова.</p>
         <p>В юсах ѧ и ѫ переданы исторические носовые *ę и *ǫ. Это история форм. В восточнославянском произношении XI века носовые уже утратились. Оу читается как один [у].</p>
         <p>Римская цифра — класс глагола. Падежи обозначены первой буквой, Зв — звательная форма. В тренировке сначала назови изменение сам, затем открой объяснение.</p>
       </details>
@@ -85,6 +104,7 @@ export function mountParable(document) {
         <h4>${topic}</h4>
         <div class="dv-chain">${chain.split(' → ').map(step => `<span>${step}</span>`).join('<b>→</b>')}</div>
         <p>${explanation}</p>
+        ${renderOrigins(word)}
         ${group ? `<section class="dv-syntax">
           <h4>Дательный самостоятельный</h4>
           <div lang="cu">[${group.ids.map(id => byId.get(id).form).join(' ')}]</div>

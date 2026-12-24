@@ -54,3 +54,25 @@ test('The text preserves нимь and distinguishes positional softness from *nj
   }
   assert.match(analyses['17.4'][1], /н’и-м˙ь/);
 });
+
+import { originsFor } from './vowels.js';
+
+test('all visible yats and yuses in reading order, plus the expanded title', () => {
+  for (const word of words) {
+    const items = originsFor(word);
+    assert.deepEqual(items.filter(o => !o.hidden).map(o => o.letter),
+      word.form.match(/[ѣѧѫѩѭ]/gi) || [], word.id);
+    for (const o of items) assert.ok(o.part && o.type && o.chain && o.note);
+  }
+  assert.deepEqual(words.filter(w => originsFor(w).some(o => o.hidden)).map(w => w.id), ['1.7']);
+  assert.equal(originsFor(keyed.get('1.7'))[0].letter, 'ѣ');
+  assert.equal(words.flatMap(originsFor).length, 79);
+});
+
+test('root and ending are independent, borrowed yat is distinguished', () => {
+  const get = id => originsFor(keyed.get(id));
+  for (const id of ['4.1','5.7','8.2']) assert.notEqual(get(id)[0].part, get(id)[1].part);
+  assert.equal(get('6.3')[0].type, 'Заимствование');
+  assert.equal(get('8.2')[0].type, 'Монофтонгическое');
+  for (const id of ['13.1','21.1']) assert.equal(get(id)[0].type, 'Дифтонгическое');
+});

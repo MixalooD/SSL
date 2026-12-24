@@ -10,6 +10,7 @@ const appAssets = [
   'slovnik.html',
   'src/parable/reader.js',
   'src/parable/text.js',
+  'src/parable/vowels.js',
   'src/parable/reader.css',
   'src/slovnik/data.js',
   'src/slovnik/data-revision.js',
@@ -138,4 +139,4 @@ self.addEventListener('message', event => {
     .catch(() => reply.postMessage({ state: 'error' }));
   event.waitUntil(queue);
 });
-// Offline content revision 2026-12-21-r2 (parable, lines 9 and 17).
+// Offline content revision 2026-12-24-r1 (parable vowel origins).
