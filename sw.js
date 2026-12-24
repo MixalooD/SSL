@@ -139,4 +139,4 @@ self.addEventListener('message', event => {
     .catch(() => reply.postMessage({ state: 'error' }));
   event.waitUntil(queue);
 });
-// Offline content revision 2026-12-24-r1 (parable vowel origins).
+// Offline content revision 2026-12-24-r2 (parable vowel origins).

@@ -76,3 +76,8 @@ test('root and ending are independent, borrowed yat is distinguished', () => {
   assert.equal(get('8.2')[0].type, 'Монофтонгическое');
   for (const id of ['13.1','21.1']) assert.equal(get(id)[0].type, 'Дифтонгическое');
 });
+
+test('title admits two readings and the yat is conditional', () => {
+  assert.equal(analyses['1.7'][1], 'цѣсарьствиѥ ∥ царствиѥ');
+  assert.match(originsFor(keyed.get('1.7'))[0].part, /только при чтении/);
+});
