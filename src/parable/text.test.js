@@ -90,3 +90,10 @@ test('tense yers distinguish position from tension', () => {
   assert.match(analyses['21.7'][2], /сильный/);
   assert.match(analyses['4.7'][1], /bujь/);
 });
+
+test('часа distinguishes root vowel history from genitive ending', () => {
+  const [topic, chain, note] = analyses[keyed.get('21.4').ref];
+  assert.match(topic, /I палатализация/);
+  assert.equal(chain, '*kēs- → *kěs- → *čěs- → *čas- → часа');
+  assert.match(note, /Второе а — окончание родительного/);
+});
